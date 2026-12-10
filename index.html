@@ -616,7 +616,7 @@ function render(){
   /* Movimientos */
   var list=$('#list');
   if(!items.length){
-    list.innerHTML='<p class="empty">Aún no hay gastos. Añade el primero con el botón de abajo o mira cómo queda con datos de ejemplo.</p><button class="cta" id="loadDemo" type="button">Cargar datos de ejemplo</button>';
+    list.innerHTML='<p class="empty">Aún no hay gastos. Añade el primero con el botón de abajo o importa un extracto del banco.</p>';
     return;
   }
   if(!mine.length){list.innerHTML='<p class="empty">No hay gastos en este mes.</p>';return;}
@@ -821,7 +821,6 @@ $('#f-del').addEventListener('click',function(){
 });
 $('#list').addEventListener('click',function(e){
   var r=e.target.closest('.row');if(r){openForm(r.dataset.id);return;}
-  if(e.target.id==='loadDemo'){loadDemo();}
 });
 
 /* ---------- Presupuesto ---------- */
@@ -848,20 +847,7 @@ $('#bform').addEventListener('submit',function(e){
   toast(nb.total||Object.keys(nb.cats).length?'Presupuesto guardado.':'Presupuesto quitado.');
 });
 
-/* ---------- Datos de ejemplo ---------- */
-function loadDemo(){
-  var base=[[1,'vivienda',65000,'Alquiler'],[2,'comida',5230,'Supermercado'],[3,'transporte',1500,'Metro'],[5,'ocio',2400,'Cine y cena'],[7,'comida',3875,'Supermercado'],[9,'salud',1290,'Farmacia'],[12,'compras',4990,'Zapatillas'],[14,'comida',4410,'Supermercado'],[16,'transporte',3000,'Gasolina'],[19,'ocio',1800,'Concierto'],[22,'comida',3960,'Supermercado'],[25,'otros',1500,'Regalo']];
-  var f=[1,0.92,1.08],t=today(),n=0;
-  for(var k=0;k<3;k++){
-    var d=new Date(now.getFullYear(),now.getMonth()-k,1),key=monthKey(d.getFullYear(),d.getMonth());
-    base.forEach(function(b){
-      var date=key+'-'+pad(b[0]);if(date>t)return;
-      var amt=b[1]==='vivienda'?b[2]:Math.round(b[2]*f[k]);
-      items.push({id:'demo-'+(n++),date:date,amount:amt,cat:b[1],note:b[3]});
-    });
-  }
-  vy=now.getFullYear();vm=now.getMonth();save();render();
-}
+/* ---------- Restos de datos de ejemplo de versiones anteriores ---------- */
 $('#clearDemo').addEventListener('click',function(){
   var snap=snapshot();
   items=items.filter(function(i){return i.id.indexOf('demo-')!==0;});save();render();
