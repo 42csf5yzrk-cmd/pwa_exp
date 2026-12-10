@@ -117,6 +117,8 @@ h2{margin:0 0 12px;font-family:var(--display);font-size:1.05rem;font-weight:700}
 
 <section aria-labelledby="t-list">
 <style>
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sec-head h2{margin:0}
 .day{margin:0 0 6px;font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.02em}
 .group{margin-bottom:18px}
 .rows{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -127,7 +129,7 @@ h2{margin:0 0 12px;font-family:var(--display);font-size:1.05rem;font-weight:700}
 .row .amt{grid-row:1 / span 2;grid-column:2;font-variant-numeric:tabular-nums;font-weight:600}
 .cta{border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;padding:12px 16px;min-height:44px;margin-top:12px}
 </style>
-<h2 id="t-list">Movimientos</h2>
+<div class="sec-head"><h2 id="t-list">Movimientos</h2><button class="ghost" id="impBtn" type="button">Importar extracto</button></div>
 <div id="list"></div>
 </section>
 </main>
@@ -165,6 +167,21 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .btn.small{min-height:40px;padding:8px 12px;font-size:.85rem;white-space:nowrap}
 details summary{cursor:pointer;color:var(--muted);font-size:.9rem;min-height:44px;display:flex;align-items:center}
 details[open] summary{margin-bottom:8px}
+.imp-map{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.imp-map .field{min-width:0}
+.imp-map select{min-height:44px;padding:8px 10px;font-size:.9rem}
+.irow{display:grid;grid-template-columns:auto 1fr auto;gap:0 8px;align-items:start;padding:10px 4px;border-top:1px solid var(--line)}
+.icheck{display:grid;place-items:center;width:40px;height:40px;cursor:pointer}
+.icheck input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.imain{display:flex;flex-direction:column;gap:2px;min-width:0}
+.imain .what{font-weight:500;overflow-wrap:anywhere}
+.imain .cat{color:var(--muted);font-size:.85rem}
+.imain .dup{color:var(--up);font-weight:600}
+.isel{min-height:40px!important;padding:6px 10px!important;font-size:.9rem;margin-top:6px;width:auto;align-self:flex-start}
+.irow .amt{font-variant-numeric:tabular-nums;font-weight:600;padding-top:8px}
+.ilist{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 8px}
+.ilist .irow:first-child{border-top:0}
+.btn:disabled{opacity:.5;cursor:default}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;min-height:48px;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:5;font-size:.95rem}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:40px;padding:0 10px}
@@ -255,6 +272,33 @@ textarea.input{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-si
     </div>
   </form>
 </dialog>
+
+<dialog id="idlg" aria-labelledby="idlg-title">
+  <div class="sheet" id="i-body">
+    <h3 id="idlg-title">Importar extracto</h3>
+    <p class="hint">Archivo: <b id="i-name"></b>. Revisa lo que he encontrado: puedes desmarcar movimientos y cambiar la categoría antes de importar.</p>
+    <details>
+      <summary>Columnas del archivo (ajústalas si algo no cuadra)</summary>
+      <div class="imp-map">
+        <div class="field"><label for="i-date">Fecha</label><select class="input" id="i-date"></select></div>
+        <div class="field"><label for="i-desc">Descripción</label><select class="input" id="i-desc"></select></div>
+        <div class="field"><label for="i-amt">Importe</label><select class="input" id="i-amt"></select></div>
+        <div class="field"><label for="i-cat">Categoría del banco</label><select class="input" id="i-cat"></select></div>
+        <div class="field"><label for="i-deb">Cargo / debe</label><select class="input" id="i-deb"></select></div>
+        <div class="field"><label for="i-cre">Abono / haber</label><select class="input" id="i-cre"></select></div>
+      </div>
+      <div class="field" id="i-pos-wrap"><label class="check"><input type="checkbox" id="i-pos"><span>Los gastos aparecen en positivo</span></label></div>
+    </details>
+    <p class="hint" id="i-sum" role="status"></p>
+    <div class="ilist" id="i-list"></div>
+    <div class="actions">
+      <button class="btn primary" type="button" id="i-go">Importar</button>
+      <button class="btn" type="button" id="i-all">Marcar / desmarcar todo</button>
+      <button class="btn" type="button" id="i-cancel">Cancelar</button>
+    </div>
+  </div>
+</dialog>
+<input type="file" id="i-file" accept=".csv,.txt,.tsv,.xls,.xlsx,text/csv,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button id="toast-undo" type="button" hidden>Deshacer</button></div>
 
@@ -673,6 +717,270 @@ $('#d-wipe').addEventListener('click',function(){
   var snap=snapshot();
   items=[];cfg=cleanCfg(null);save();render();resetWipe();closeDlg(ddlg);
   toast('Todo borrado.',function(){restoreSnap(snap);});
+});
+
+/* ---------- Importar extracto bancario (CSV / Excel, p. ej. ING) ---------- */
+var idlg=$('#idlg'),imp=null;
+function stripAcc(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function low(s){return stripAcc(s).toLowerCase();}
+function cs(v){return v==null?'':typeof v==='string'?v:String(v);}
+
+/* Palabras clave → categoría. Se mira primero la descripción y, si no hay pista, la categoría del banco. */
+var RULES=[
+  ['vivienda',/alquiler|hipoteca|comunidad de propietarios|iberdrola|endesa|naturgy|repsol luz|holaluz|octopus|canal de isabel|aguas de|gas natural|vodafone|movistar|orange|telefonica|digi\b|masmovil|yoigo|pepephone|o2\b|seguro (del )?hogar/],
+  ['comida',/mercadona|carrefour|lidl|\bdia\b|aldi|eroski|alcampo|consum|bonpreu|condis|supermerc|hipercor|panader|carnicer|fruter|pescader|restaur|cafeter|\bbar\b|cerveceria|mcdonald|burger|telepizza|domino|pizz|kebab|starbucks|glovo|just ?eat|uber ?eats|deliveroo|foodoo|tgb|vips|100 ?montaditos/],
+  ['transporte',/renfe|\bmetro\b|\bemt\b|\btmb\b|gasolin|repsol|cepsa|\bshell\b|\bbp\b|galp|petroprix|plenergy|uber\b|cabify|bolt\b|free ?now|taxi|parking|aparcamiento|peaje|autopista|blablacar|ryanair|vueling|iberia|easyjet|alsa\b|avanza|ave\b|ouigo|iryo|abono transporte|via ?verde|\bdgt\b/],
+  ['ocio',/netflix|spotify|hbo|disney|prime video|filmin|youtube|apple\.com|google play|steam|playstation|nintendo|xbox|cine|teatro|concierto|ticketmaster|entradas|gimnasio|gym|basic-fit|decathlon club|booking|airbnb|hotel|hostal|discoteca|copas|pub\b|bowling|museo/],
+  ['salud',/farmacia|clinica|dentista|dental|hospital|sanitas|adeslas|asisa|dkv|optica|oculista|fisio|psicolog|medic|podolog|laboratorio/],
+  ['compras',/amazon|amzn|zara|h&m|h ?& ?m|primark|pull ?& ?bear|bershka|mango|el corte ingles|decathlon|aliexpress|ikea|leroy merlin|bricomart|mediamarkt|media markt|pccomponentes|fnac|zalando|shein|temu|vinted|wallapop|ebay|worten|conforama|action\b/]
+];
+var BANK_CATS=[
+  ['comida',/aliment|supermerc|restaur|comida|bares|cafeter/],
+  ['transporte',/transporte|gasolin|combustible|vehiculo|coche|peaje|parking|viajes y transp/],
+  ['vivienda',/vivienda|hogar|alquiler|hipoteca|suministro|electric|agua|internet|telefon|comunicacion|seguros del hogar/],
+  ['ocio',/ocio|viaje|cultura|deporte|espectacul|suscripc|entretenimiento|vacacion/],
+  ['salud',/salud|farmacia|belleza|medic|dental|bienestar/],
+  ['compras',/compras|ropa|moda|electronica|regalo|tecnologia|mobiliario|tiendas/]
+];
+function guessCat(desc,bankCat){
+  var t=low(desc),i;
+  for(i=0;i<RULES.length;i++)if(RULES[i][1].test(t))return RULES[i][0];
+  if(bankCat){var b=low(bankCat);for(i=0;i<BANK_CATS.length;i++)if(BANK_CATS[i][1].test(b))return BANK_CATS[i][0];}
+  return 'otros';
+}
+function cleanDesc(s){
+  s=cs(s).replace(/\s+/g,' ').trim();
+  s=s.replace(/^(pago|compra)\s+(en|con tarjeta en|tarj\.?\s*en)\s+/i,'').replace(/\s+con tarjeta\b.*$/i,'').replace(/\s*\*\d{4}\s*$/,'');
+  if(s.length>3&&s===s.toUpperCase())s=s.toLowerCase();
+  if(s)s=s.charAt(0).toUpperCase()+s.slice(1);
+  return s.slice(0,80);
+}
+
+/* Lectura de ficheros */
+function decodeBuf(buf){
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf);}
+  catch(e){return new TextDecoder('windows-1252').decode(buf);}
+}
+function detectDelim(text){
+  var lines=text.split(/\r?\n/).filter(Boolean).slice(0,20),best=';',bc=-1;
+  [';','\t',','].forEach(function(d){var c=0;lines.forEach(function(l){c+=l.split(d).length-1;});if(c>bc){bc=c;best=d;}});
+  return best;
+}
+function parseCSV(text,d){
+  var rows=[],row=[],cell='',q=false,i,c;
+  if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+  for(i=0;i<text.length;i++){
+    c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=c;}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(cell);cell='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);cell='';rows.push(row);row=[];}
+    else cell+=c;
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows;
+}
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve();
+  return new Promise(function(ok,ko){
+    var s=document.createElement('script');s.src='vendor/xlsx.full.min.js';
+    s.onload=ok;s.onerror=function(){ko(new Error('xlsx'));};document.head.appendChild(s);
+  });
+}
+function sheetRows(buf,asText){
+  var wb=asText?XLSX.read(buf,{type:'string'}):XLSX.read(buf,{type:'array'});
+  var out=[];
+  wb.SheetNames.forEach(function(n){
+    var r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});
+    out.push(r.filter(function(row){return row.some(function(c){return cs(c).trim()!=='';});}));
+  });
+  return out;
+}
+function fileToTables(file){
+  return file.arrayBuffer().then(function(buf){
+    var u=new Uint8Array(buf.slice(0,8)),zip=u[0]===0x50&&u[1]===0x4B,ole=u[0]===0xD0&&u[1]===0xCF,
+        ext=/\.(xlsx?|xlsm)$/i.test(file.name);
+    if(zip||ole||ext){return loadXLSX().then(function(){return sheetRows(buf,false);});}
+    var text=decodeBuf(buf);
+    if(/^\s*</.test(text)){return loadXLSX().then(function(){return sheetRows(text,true);});}
+    var rows=parseCSV(text,detectDelim(text)).filter(function(r){return r.some(function(c){return c.trim()!=='';});});
+    return [rows];
+  });
+}
+
+/* Fechas e importes */
+function parseDate(v){
+  var m,d,mo,y;
+  if(typeof v==='number'){
+    if(Number.isInteger(v)&&v>=36526&&v<=73415){var dt=new Date(Date.UTC(1899,11,30)+v*864e5);return dt.getUTCFullYear()+'-'+pad(dt.getUTCMonth()+1)+'-'+pad(dt.getUTCDate());}
+    return '';
+  }
+  var s=cs(v).trim();
+  if((m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})(?!\d)/.exec(s))){d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000;}
+  else if((m=/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?!\d)/.exec(s))){y=+m[1];mo=+m[2];d=+m[3];}
+  else return '';
+  if(mo<1||mo>12||d<1||d>31)return '';
+  var chk=new Date(y,mo-1,d);if(chk.getMonth()!==mo-1)return '';
+  return y+'-'+pad(mo)+'-'+pad(d);
+}
+function parseNum(v){
+  if(typeof v==='number')return isFinite(v)?Math.round(v*100):NaN;
+  var s=cs(v).trim(),neg=false;
+  if(!s)return NaN;
+  if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1);}
+  s=s.replace(/[\s €]|eur/gi,'');
+  if(/-$/.test(s)){neg=!neg;s=s.slice(0,-1);}
+  if(s[0]==='-'){neg=!neg;s=s.slice(1);}else if(s[0]==='+')s=s.slice(1);
+  if(!/^[\d.,]+$/.test(s))return NaN;
+  var lc=s.lastIndexOf(','),ld=s.lastIndexOf('.');
+  if(lc>-1&&ld>-1){if(lc>ld)s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');}
+  else if(lc>-1){s=(s.match(/,/g)||[]).length>1?s.replace(/,/g,''):s.replace(',','.');}
+  else if(ld>-1){if((s.match(/\./g)||[]).length>1||/^\d{1,3}\.\d{3}$/.test(s))s=s.replace(/\./g,'');}
+  if(!/^\d+(\.\d+)?$/.test(s))return NaN;
+  var c=Math.round(parseFloat(s)*100);
+  return neg?-c:c;
+}
+
+/* Detección de columnas: busca la tabla de movimientos aunque haya filas de cabecera del banco antes */
+function analyze(rows){
+  var start=-1,i,c;
+  for(i=0;i<rows.length&&start<0;i++){
+    var r=rows[i],hasD=-1;
+    for(c=0;c<r.length;c++){if(parseDate(r[c])){hasD=c;break;}}
+    if(hasD>-1){for(c=0;c<r.length;c++){if(c!==hasD&&isFinite(parseNum(r[c]))&&cs(r[c]).trim()!==''&&!parseDate(r[c])){start=i;break;}}}
+  }
+  if(start<0)return null;
+  var head=start>0?rows[start-1]:[],data=rows.slice(start),n=0;
+  data.forEach(function(r){if(r.length>n)n=r.length;});
+  var heads=[],dc=[],nc=[],tl=[];
+  for(c=0;c<n;c++){
+    heads.push(cs(head[c]).trim());
+    var d=0,m=0,len=0,t=0;
+    data.forEach(function(r){var v=r[c];if(v===undefined||cs(v).trim()==='')return;if(parseDate(v))d++;else if(isFinite(parseNum(v)))m++;else{t++;len+=cs(v).length;}});
+    dc.push(d);nc.push(m);tl.push(t?len/t:0);
+  }
+  var H=heads.map(low),map={date:-1,desc:-1,amt:-1,deb:-1,cre:-1,cat:-1};
+  function best(arr,pref){var b=-1,bv=0;arr.forEach(function(v,k){var sc=v+(pref&&pref.test(H[k])?0.5:0);if(v>0&&sc>bv){bv=sc;b=k;}});return b;}
+  map.date=best(dc,/fecha|f\. ?valor|date/);
+  for(c=0;c<n;c++){
+    if(c===map.date)continue;
+    if(/cargo|debe|debito|salida/.test(H[c])&&map.deb<0)map.deb=c;
+    else if(/abono|haber|credito|entrada/.test(H[c])&&map.cre<0)map.cre=c;
+  }
+  if(map.deb<0&&map.cre<0){
+    var an=nc.map(function(v,k){return (k===map.date||/saldo|balance/.test(H[k]))?0:v;});
+    map.amt=best(an,/importe|amount|cantidad/);
+  }
+  for(c=0;c<n;c++){if(c!==map.date&&c!==map.amt&&/categoria/.test(H[c])&&!/sub/.test(H[c])){map.cat=c;break;}}
+  for(c=0;c<n;c++){if(c!==map.date&&c!==map.amt&&/descrip|concepto|movimiento|detalle|texto|beneficiario|comercio|observ/.test(H[c])&&nc[c]<data.length/2){map.desc=c;break;}}
+  if(map.desc<0){var bl=0;tl.forEach(function(v,k){if(k!==map.date&&k!==map.cat&&v>bl){bl=v;map.desc=k;}});}
+  var labels=heads.map(function(h,k){return h||('Columna '+(k+1));});
+  var neg=false;
+  if(map.amt>-1)data.forEach(function(r){if(parseNum(r[map.amt])<0)neg=true;});
+  return {data:data,labels:labels,map:map,posExp:map.amt>-1&&!neg,n:n};
+}
+
+function buildCands(){
+  var m=imp.map,out=[],skipped=0,seen={};
+  items.forEach(function(i){var k=i.date+'|'+i.amount;seen[k]=(seen[k]||0)+1;});
+  var subCol=-1;
+  if(m.cat>-1){imp.labels.forEach(function(l,k){if(/subcateg/.test(low(l)))subCol=k;});}
+  imp.data.forEach(function(r){
+    var date=parseDate(r[m.date]);if(!date)return;
+    var exp=0;
+    if(m.deb>-1||m.cre>-1){
+      var d=m.deb>-1?parseNum(r[m.deb]):NaN,cr=m.cre>-1?parseNum(r[m.cre]):NaN;
+      if(isFinite(d)&&d!==0)exp=Math.abs(d);else if(isFinite(cr)&&cr!==0){skipped++;return;}else return;
+    }else if(m.amt>-1){
+      var v=parseNum(r[m.amt]);if(!isFinite(v)||v===0)return;
+      if(imp.posExp){if(v>0)exp=v;else{skipped++;return;}}
+      else{if(v<0)exp=-v;else{skipped++;return;}}
+    }else return;
+    var desc=cleanDesc(m.desc>-1?r[m.desc]:''),bank='';
+    if(m.cat>-1)bank=cs(r[m.cat])+' '+(subCol>-1?cs(r[subCol]):'');
+    var k=date+'|'+exp,dup=seen[k]>0;
+    if(dup)seen[k]--;
+    out.push({date:date,amount:exp,note:desc,cat:guessCat(desc,bank),dup:dup,sel:!dup});
+  });
+  imp.cands=out;imp.skipped=skipped;
+}
+function colOptions(sel,none){
+  var h=none?'<option value="-1">— ninguna —</option>':'';
+  imp.labels.forEach(function(l,k){
+    var s='';for(var i=0;i<imp.data.length;i++){var v=cs(imp.data[i][k]).trim();if(v){s=v;break;}}
+    h+='<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(l+(s?' (“'+s.slice(0,18)+'”)':''))+'</option>';
+  });
+  return h;
+}
+function impRender(){
+  var m=imp.map;
+  $('#i-date').innerHTML=colOptions(m.date,false);
+  $('#i-desc').innerHTML=colOptions(m.desc,true);
+  $('#i-amt').innerHTML=colOptions(m.amt,true);
+  $('#i-deb').innerHTML=colOptions(m.deb,true);
+  $('#i-cre').innerHTML=colOptions(m.cre,true);
+  $('#i-cat').innerHTML=colOptions(m.cat,true);
+  $('#i-pos').checked=imp.posExp;
+  $('#i-pos-wrap').hidden=m.amt<0;
+  var c=imp.cands,dups=c.filter(function(x){return x.dup;}).length;
+  var catOpts=CATS.map(function(k){return '<option value="'+k.id+'">'+k.n+'</option>';}).join('');
+  $('#i-list').innerHTML=c.length?c.map(function(x,k){
+    var sel=catOpts.replace('value="'+x.cat+'"','value="'+x.cat+'" selected');
+    return '<div class="irow"><label class="icheck"><input type="checkbox" data-k="'+k+'"'+(x.sel?' checked':'')+' aria-label="Importar este gasto"></label>'+
+      '<div class="imain"><span class="what">'+esc(x.note||'(sin descripción)')+'</span><span class="cat">'+esc(new Date(x.date+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}))+(x.dup?' · <b class="dup">Posible duplicado</b>':'')+'</span>'+
+      '<select class="input isel" data-c="'+k+'" aria-label="Categoría">'+sel+'</select></div>'+
+      '<span class="amt">'+eur(x.amount)+'</span></div>';
+  }).join(''):'<p class="empty">No he encontrado gastos con esta configuración. Prueba a cambiar las columnas de arriba.</p>';
+  $('#i-sum').textContent=c.length?(c.length+' gastos encontrados'+(dups?', '+dups+' posibles duplicados (desmarcados)':'')+(imp.skipped?', '+imp.skipped+' ingresos ignorados':'')+'.'):'';
+  impCount();
+}
+function impCount(){
+  var n=0,t=0;imp.cands.forEach(function(x){if(x.sel){n++;t+=x.amount;}});
+  var b=$('#i-go');b.disabled=!n;b.textContent=n?'Importar '+n+' gastos ('+eur(t)+')':'Importar';
+}
+function impRebuild(){buildCands();impRender();}
+function openImport(){$('#i-file').click();}
+$('#impBtn').addEventListener('click',openImport);
+$('#i-file').addEventListener('change',function(){
+  var f=this.files&&this.files[0],input=this;if(!f)return;
+  fileToTables(f).then(function(tables){
+    input.value='';
+    var res=null;
+    for(var i=0;i<tables.length&&!res;i++){res=analyze(tables[i]);}
+    if(!res){toast('No he encontrado una tabla de movimientos en ese archivo.');return;}
+    imp=res;$('#i-name').textContent=f.name;
+    buildCands();impRender();$('#i-body').scrollTop=0;
+    openDlg(idlg);
+  }).catch(function(){input.value='';toast('No he podido leer ese archivo. Prueba con CSV o Excel (.xlsx/.xls).');});
+});
+[['i-date','date'],['i-desc','desc'],['i-amt','amt'],['i-deb','deb'],['i-cre','cre'],['i-cat','cat']].forEach(function(p){
+  $('#'+p[0]).addEventListener('change',function(){
+    imp.map[p[1]]=+this.value;
+    if(p[1]==='amt'||p[1]==='deb'||p[1]==='cre'){
+      if(p[1]==='amt'&&imp.map.amt>-1){imp.map.deb=-1;imp.map.cre=-1;var neg=false;imp.data.forEach(function(r){if(parseNum(r[imp.map.amt])<0)neg=true;});imp.posExp=!neg;}
+      if(p[1]!=='amt'&&imp.map[p[1]]>-1)imp.map.amt=-1;
+    }
+    impRebuild();
+  });
+});
+$('#i-pos').addEventListener('change',function(){imp.posExp=this.checked;impRebuild();});
+$('#i-list').addEventListener('change',function(e){
+  var t=e.target;
+  if(t.dataset.k!==undefined){imp.cands[+t.dataset.k].sel=t.checked;impCount();}
+  else if(t.dataset.c!==undefined){imp.cands[+t.dataset.c].cat=t.value;}
+});
+$('#i-all').addEventListener('click',function(){
+  var any=imp.cands.some(function(x){return !x.sel;});
+  imp.cands.forEach(function(x){x.sel=any;});impRender();
+});
+$('#i-cancel').addEventListener('click',function(){closeDlg(idlg);});
+$('#i-go').addEventListener('click',function(){
+  var ch=imp.cands.filter(function(x){return x.sel;});if(!ch.length)return;
+  var snap=snapshot(),last='';
+  ch.forEach(function(x){items.push({id:'imp-'+uid(),date:x.date,amount:x.amount,cat:x.cat,note:x.note});if(x.date>last)last=x.date;});
+  vy=+last.slice(0,4);vm=+last.slice(5,7)-1;
+  save();closeDlg(idlg);render();
+  toast(ch.length+' gastos importados.',function(){restoreSnap(snap);});
 });
 
 /* Si la app se queda abierta varios días, añade los gastos fijos al volver */
