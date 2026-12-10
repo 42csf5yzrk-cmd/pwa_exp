@@ -538,6 +538,8 @@ $('#form').addEventListener('submit',function(e){
   var rec={date:date,amount:cents,cat:cat,note:$('#f-note').value.trim()};
   var before=budgetLevels(key,cat);
   var old=editingId?getItem(editingId):null;
+  /* Si cambias la categoría de un gasto importado, la app lo recuerda para los próximos extractos */
+  if(old&&old.id.indexOf('imp-')===0&&old.cat!==cat&&descKey(old.note))cfg.learn[descKey(old.note)]=cat;
   var rule=old&&old.rec?findRule(old.rec):null;
   if(old)items=items.filter(function(i){return i.id!==old.id;});
   if($('#f-rec').checked){
