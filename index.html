@@ -166,6 +166,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 #dlg[open]{display:flex;flex-direction:column}
 #form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
 .fhead{display:grid;grid-template-columns:48px 1fr 92px;align-items:center;padding:6px 8px 0}
+.fhead h3:focus{outline:none}
 .fhead h3{margin:0;text-align:center;font-family:var(--display);font-size:1.05rem;font-weight:600}
 .iconx{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:1.7rem;line-height:1;border-radius:12px}
 .fhead .linkbtn{justify-self:end;color:var(--up)}
@@ -272,7 +273,7 @@ textarea.input{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-si
   <form id="form" novalidate>
     <header class="fhead">
       <button type="button" class="iconx" id="f-cancel" aria-label="Cerrar">&times;</button>
-      <h3 id="dlg-title">Nuevo gasto</h3>
+      <h3 id="dlg-title" tabindex="-1">Nuevo gasto</h3>
       <button type="button" class="linkbtn" id="f-del" hidden>Eliminar</button>
     </header>
     <div class="fbody">
@@ -728,7 +729,8 @@ function openForm(id){
   vvSync();
   openDlg(dlg);
   $('#dlg .fbody').scrollTop=0;
-  if(!it)$('#f-amount').focus();else $('#f-save').focus();
+  /* No se abre el teclado solo: el foco va al título y el importe queda a un toque */
+  $('#dlg-title').focus({preventScroll:true});
 }
 /* Teclado del móvil: la hoja se mantiene por encima y el botón Guardar siempre a la vista */
 function vvSync(){
@@ -771,7 +773,7 @@ $('#form').addEventListener('submit',function(e){
   var date=$('#f-date').value;
   var chosen=document.querySelector('input[name="cat"]:checked');
   var err=$('#f-err');
-  if(!(cents>0)){err.textContent='Escribe un importe mayor que 0, por ejemplo 12,50.';return;}
+  if(!(cents>0)){err.textContent='Escribe un importe mayor que 0, por ejemplo 12,50.';$('#f-amount').focus();return;}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){err.textContent='Elige una fecha.';return;}
   var cat=chosen?chosen.value:'otros', key=date.slice(0,7);
   var rec={date:date,amount:cents,cat:cat,note:$('#f-note').value.trim()};
