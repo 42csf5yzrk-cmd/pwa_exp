@@ -233,6 +233,8 @@ textarea.input{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-si
     </div>
     <input type="file" id="d-file" accept=".json,application/json,text/plain" hidden>
     <p class="hint" id="d-msg" role="status"></p>
+    <div class="actions"><button class="btn" type="button" id="d-recat">Recategorizar gastos importados</button></div>
+    <p class="hint">Vuelve a aplicar las categorías automáticas a los gastos que importaste de un extracto. Respeta las categorías que ya cambiaste a mano.</p>
     <h4 class="sub">Gastos fijos</h4>
     <ul class="rules" id="d-rules"></ul>
     <details id="d-adv">
@@ -306,7 +308,7 @@ textarea.input{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-si
 (function(){
 'use strict';
 var KEY='gastos.v1', CFG_KEY='gastos.cfg.v1';
-var CATS=[{id:'comida',n:'Comida'},{id:'transporte',n:'Transporte'},{id:'vivienda',n:'Vivienda'},{id:'ocio',n:'Ocio'},{id:'salud',n:'Salud'},{id:'compras',n:'Compras'},{id:'otros',n:'Otros'}];
+var CATS=[{id:'comida',n:'Supermercado'},{id:'restaurantes',n:'Restaurantes y bares'},{id:'transporte',n:'Transporte'},{id:'gasolina',n:'Gasolina'},{id:'peajes',n:'Peajes'},{id:'vivienda',n:'Vivienda'},{id:'suministros',n:'Suministros'},{id:'suscripciones',n:'Suscripciones'},{id:'ocio',n:'Ocio'},{id:'salud',n:'Salud'},{id:'personal',n:'Cuidado personal'},{id:'mascotas',n:'Mascotas'},{id:'compras',n:'Compras'},{id:'deudas',n:'Préstamos y deudas'},{id:'otros',n:'Otros'}];
 function catName(id){for(var i=0;i<CATS.length;i++){if(CATS[i].id===id)return CATS[i].n;}return 'Otros';}
 function $(s){return document.querySelector(s);}
 function pad(n){return String(n).padStart(2,'0');}
@@ -683,6 +685,17 @@ $('#d-save').addEventListener('click',function(){
   }catch(e){}
   try{download(blob,name);done();}catch(e){msg('No se pudo guardar el archivo. Usa “Copiar o pegar la copia como texto”.');}
 });
+$('#d-recat').addEventListener('click',function(){
+  var snap=snapshot(),n=0;
+  items.forEach(function(i){
+    if(i.id.indexOf('imp-')!==0)return;
+    var g=guessCat(i.note,'');
+    if((g!=='otros'||cfg.learn[descKey(i.note)])&&g!==i.cat){i.cat=g;n++;}
+  });
+  if(!n){msg('No hay nada que cambiar: los gastos importados ya tienen su categoría.');return;}
+  save();render();closeDlg(ddlg);
+  toast(n+' gastos recategorizados.',function(){restoreSnap(snap);});
+});
 $('#d-open').addEventListener('click',function(){$('#d-file').click();});
 $('#d-file').addEventListener('change',function(){
   var f=this.files&&this.files[0],input=this;if(!f)return;
@@ -728,12 +741,20 @@ function cs(v){return v==null?'':typeof v==='string'?v:String(v);}
 
 /* Palabras clave → categoría. Se mira primero la descripción y, si no hay pista, la categoría del banco. */
 var RULES=[
-  ['vivienda',/alquiler|hipoteca|comunidad de propietarios|iberdrola|endesa|naturgy|repsol luz|holaluz|octopus|canal de isabel|aguas de|gas natural|vodafone|movistar|orange|telefonica|digi\b|masmovil|yoigo|pepephone|o2\b|simyo|lowi|pepe ?energy|seguro (del )?hogar/],
-  ['comida',/mercadona|carrefour|lidl|\bdia\b|aldi|eroski|alcampo|consum|bonpreu|condis|supermerc|hipercor|panader|carnicer|fruter|pescader|restaur|cafeter|\bbar\b|cerveceria|mcdonald|burger|telepizza|domino|pizz|kebab|starbucks|glovo|just ?eat|uber ?eats|deliveroo|foodoo|tgb|vips|100 ?montaditos|super pan|carnic|fruit|coffee|vencafesa|churrer|sushi|taberna|pasteler|forn\b|xiringuito|chiringuito|bocater|helader/],
-  ['transporte',/renfe|\bmetro\b|\bemt\b|\btmb\b|gasolin|repsol|cepsa|\bshell\b|\bbp\b|galp|petroprix|plenergy|uber\b|cabify|bolt\b|free ?now|taxi|parking|aparcamiento|peaje|autopista|blablacar|ryanair|vueling|iberia|easyjet|alsa\b|avanza|ave\b|ouigo|iryo|abono transporte|via ?verde|\bdgt\b/],
-  ['ocio',/netflix|spotify|hbo|disney|prime video|amazon prime|filmin|youtube|apple\.com|google play|steam|playstation|nintendo|xbox|cine|teatro|concierto|ticketmaster|entradas|gimnasio|gym|basic-fit|decathlon club|booking|airbnb|hotel|hostal|discoteca|copas|pub\b|bowling|museo/],
-  ['salud',/farmacia|clinica|dentista|dental|hospital|sanitas|adeslas|asisa|dkv|optica|oculista|fisio|psicolog|medic|podolog|laboratorio/],
-  ['compras',/amazon|amzn|zara|h&m|h ?& ?m|primark|pull ?(&|and) ?bear|stradivarius|sephora|douglas|tiendanimal|miscota|bershka|mango|el corte ingles|decathlon|aliexpress|ikea|leroy merlin|bricomart|mediamarkt|media markt|pccomponentes|fnac|zalando|shein|temu|vinted|wallapop|ebay|worten|conforama|action\b/]
+  ['deudas',/cuota de prestamo|seguro prestamo|prestamo|cetelem|cofidis|liquidacion mensual tarjeta|tarjeta de credito|financiera|pago \d+ plazos|plazos|klarna|aplazame|sequra|oney/],
+  ['peajes',/aucat|peaje|autopista|via ?verde|telepeaje|abertis|tunel|tunnel|\bap ?-?\d{1,2}\b|autopistas|ausol|audenasa|autema|tuneles/],
+  ['gasolina',/plenergy|repsol|cepsa|\bshell\b|\bbp\b|galp|petroprix|ballenoil|esclatoil|\bdisa\b|\bavia\b|\bq8\b|\bbon area\b|gasolin|combustible|estacion de servicio|\bcarburant|petrol|\bgas ?station/],
+  ['mascotas',/miscota|tiendanimal|guaw|kiwoko|veterinari|clinica veterinaria|\bpet\b|\.pet|mascota|zooplus|animalis/],
+  ['suscripciones',/netflix|spotify|\bhbo\b|disney|prime video|amazon prime|apple\.com|playstation|google ?(one|play|storage)|youtube|dropbox|icloud|filmin|crunchyroll|dazn|chatgpt|openai|patreon|audible|deezer|twitch|adobe|microsoft 365|nintendo online|xbox/],
+  ['suministros',/iberdrola|endesa|naturgy|holaluz|octopus|pepe ?energy|repsol luz|canal de isabel|aguas de|agbar|gas natural|vodafone|movistar|orange|telefonica|digi\b|masmovil|yoigo|pepephone|o2\b|simyo|lowi|jazztel|finetwork|fibra|electricidad|suministro/],
+  ['vivienda',/alquiler|hipoteca|comunidad de propietarios|seguro (del )?hogar|administrador de fincas|ikea|leroy merlin|bricomart|brico/],
+  ['restaurantes',/restaur|cafeter|\bbar\b|\bbk\b|cerveceria|mcdonald|burger|telepizza|domino|pizz|kebab|starbucks|glovo|just ?eat|uber ?eats|deliveroo|foodoo|tgb|vips|100 ?montaditos|coffee|vencafesa|churrer|sushi|taberna|pasteler|xiringuito|chiringuito|bocater|helader|bodega|brasa|trattoria|mesón|meson|gastrobar|tapas|\bcafe\b/],
+  ['comida',/mercadona|carrefour|lidl|\bdia\b|aldi|eroski|alcampo|consum|bonpreu|condis|supermerc|hipercor|panader|carnic|carnicer|fruit|fruter|pescader|super pan|agricola|verdur|ultramarinos|caprabo|bon preu|charter|veritas|biomarket/],
+  ['transporte',/renfe|\bmetro\b|\bemt\b|\btmb\b|uber\b|cabify|bolt\b|free ?now|taxi|parking|aparcamiento|aparcament|barnaparking|\bap londres|blablacar|ryanair|vueling|iberia|easyjet|alsa\b|avanza|\bave\b|ouigo|iryo|abono transporte|\bdgt\b|rodalies|fgc|bicing|patinete|lime\b/],
+  ['ocio',/cine|teatro|concierto|ticketmaster|entradas|gimnasio|gym|basic-fit|decathlon club|booking|airbnb|hotel|hostal|discoteca|copas|pub\b|bowling|museo|parque|steam|fiesta|karaoke|escape room|port ?aventura|zoo\b/],
+  ['salud',/farmacia|clinica|dentista|dental|hospital|sanitas|adeslas|asisa|dkv|optica|oculista|fisio|psicolog|medic|podolog|laboratorio|parafarmacia/],
+  ['personal',/barber|peluquer|sephora|douglas|perfumer|estetic|manicur|\bspa\b|depil|primor|maquillaje|barberia|tatuaje/],
+  ['compras',/amazon|amzn|zara|h&m|h ?& ?m|primark|pull ?(&|and) ?bear|stradivarius|bershka|mango|el corte ingles|decathlon|aliexpress|mediamarkt|media markt|pccomponentes|fnac|zalando|shein|temu|vinted|wallapop|ebay|worten|conforama|action\b|tiger\b|flors|floristeria|regalo|papeleria|bazar/]
 ];
 var BANK_CATS=[
   ['comida',/aliment|supermerc|restaur|comida|bares|cafeter/],
