@@ -335,7 +335,8 @@ function validRule(r){return r&&typeof r.id==='string'&&Number.isInteger(r.amoun
 function cleanCfg(c){
   c=c&&typeof c==='object'?c:{};
   var b=c.budget&&typeof c.budget==='object'?c.budget:{};
-  var out={budget:{total:Number.isInteger(b.total)&&b.total>0?b.total:0,cats:{}},rules:[]};
+  var out={budget:{total:Number.isInteger(b.total)&&b.total>0?b.total:0,cats:{}},rules:[],learn:{}};
+  if(c.learn&&typeof c.learn==='object')Object.keys(c.learn).slice(0,500).forEach(function(k){if(typeof c.learn[k]==='string'&&CATS.some(function(x){return x.id===c.learn[k];}))out.learn[k]=c.learn[k];});
   if(b.cats&&typeof b.cats==='object')CATS.forEach(function(k){var v=b.cats[k.id];if(Number.isInteger(v)&&v>0)out.budget.cats[k.id]=v;});
   if(Array.isArray(c.rules))out.rules=c.rules.filter(validRule).map(function(r){
     return {id:r.id,amount:r.amount,cat:r.cat,note:typeof r.note==='string'?r.note:'',day:r.day,start:r.start,
@@ -624,11 +625,11 @@ $('#clearDemo').addEventListener('click',function(){
 var ddlg=$('#ddlg'),wipeArmed=false;
 function msg(t){$('#d-msg').textContent=t;}
 function resetWipe(){wipeArmed=false;$('#d-wipe').textContent='Borrar todo';}
-function exportJSON(){return JSON.stringify({app:'mis-gastos',version:2,exported:today(),items:items,budget:cfg.budget,rules:cfg.rules});}
+function exportJSON(){return JSON.stringify({app:'mis-gastos',version:2,exported:today(),items:items,budget:cfg.budget,rules:cfg.rules,learn:cfg.learn});}
 function importText(text){
   var v=JSON.parse(text),list,nc;
   if(Array.isArray(v)){list=v;nc=cfg;}                       /* copia antigua: solo gastos */
-  else if(v&&Array.isArray(v.items)){list=v.items;nc=cleanCfg({budget:v.budget,rules:v.rules});}
+  else if(v&&Array.isArray(v.items)){list=v.items;nc=cleanCfg({budget:v.budget,rules:v.rules,learn:v.learn});}
   else throw new Error('formato');
   var ok=list.filter(valid);
   if(!ok.length&&list.length)throw new Error('vacío');
@@ -727,12 +728,12 @@ function cs(v){return v==null?'':typeof v==='string'?v:String(v);}
 
 /* Palabras clave → categoría. Se mira primero la descripción y, si no hay pista, la categoría del banco. */
 var RULES=[
-  ['vivienda',/alquiler|hipoteca|comunidad de propietarios|iberdrola|endesa|naturgy|repsol luz|holaluz|octopus|canal de isabel|aguas de|gas natural|vodafone|movistar|orange|telefonica|digi\b|masmovil|yoigo|pepephone|o2\b|seguro (del )?hogar/],
-  ['comida',/mercadona|carrefour|lidl|\bdia\b|aldi|eroski|alcampo|consum|bonpreu|condis|supermerc|hipercor|panader|carnicer|fruter|pescader|restaur|cafeter|\bbar\b|cerveceria|mcdonald|burger|telepizza|domino|pizz|kebab|starbucks|glovo|just ?eat|uber ?eats|deliveroo|foodoo|tgb|vips|100 ?montaditos/],
+  ['vivienda',/alquiler|hipoteca|comunidad de propietarios|iberdrola|endesa|naturgy|repsol luz|holaluz|octopus|canal de isabel|aguas de|gas natural|vodafone|movistar|orange|telefonica|digi\b|masmovil|yoigo|pepephone|o2\b|simyo|lowi|pepe ?energy|seguro (del )?hogar/],
+  ['comida',/mercadona|carrefour|lidl|\bdia\b|aldi|eroski|alcampo|consum|bonpreu|condis|supermerc|hipercor|panader|carnicer|fruter|pescader|restaur|cafeter|\bbar\b|cerveceria|mcdonald|burger|telepizza|domino|pizz|kebab|starbucks|glovo|just ?eat|uber ?eats|deliveroo|foodoo|tgb|vips|100 ?montaditos|super pan|carnic|fruit|coffee|vencafesa|churrer|sushi|taberna|pasteler|forn\b|xiringuito|chiringuito|bocater|helader/],
   ['transporte',/renfe|\bmetro\b|\bemt\b|\btmb\b|gasolin|repsol|cepsa|\bshell\b|\bbp\b|galp|petroprix|plenergy|uber\b|cabify|bolt\b|free ?now|taxi|parking|aparcamiento|peaje|autopista|blablacar|ryanair|vueling|iberia|easyjet|alsa\b|avanza|ave\b|ouigo|iryo|abono transporte|via ?verde|\bdgt\b/],
-  ['ocio',/netflix|spotify|hbo|disney|prime video|filmin|youtube|apple\.com|google play|steam|playstation|nintendo|xbox|cine|teatro|concierto|ticketmaster|entradas|gimnasio|gym|basic-fit|decathlon club|booking|airbnb|hotel|hostal|discoteca|copas|pub\b|bowling|museo/],
+  ['ocio',/netflix|spotify|hbo|disney|prime video|amazon prime|filmin|youtube|apple\.com|google play|steam|playstation|nintendo|xbox|cine|teatro|concierto|ticketmaster|entradas|gimnasio|gym|basic-fit|decathlon club|booking|airbnb|hotel|hostal|discoteca|copas|pub\b|bowling|museo/],
   ['salud',/farmacia|clinica|dentista|dental|hospital|sanitas|adeslas|asisa|dkv|optica|oculista|fisio|psicolog|medic|podolog|laboratorio/],
-  ['compras',/amazon|amzn|zara|h&m|h ?& ?m|primark|pull ?& ?bear|bershka|mango|el corte ingles|decathlon|aliexpress|ikea|leroy merlin|bricomart|mediamarkt|media markt|pccomponentes|fnac|zalando|shein|temu|vinted|wallapop|ebay|worten|conforama|action\b/]
+  ['compras',/amazon|amzn|zara|h&m|h ?& ?m|primark|pull ?(&|and) ?bear|stradivarius|sephora|douglas|tiendanimal|miscota|bershka|mango|el corte ingles|decathlon|aliexpress|ikea|leroy merlin|bricomart|mediamarkt|media markt|pccomponentes|fnac|zalando|shein|temu|vinted|wallapop|ebay|worten|conforama|action\b/]
 ];
 var BANK_CATS=[
   ['comida',/aliment|supermerc|restaur|comida|bares|cafeter/],
@@ -742,15 +743,17 @@ var BANK_CATS=[
   ['salud',/salud|farmacia|belleza|medic|dental|bienestar/],
   ['compras',/compras|ropa|moda|electronica|regalo|tecnologia|mobiliario|tiendas/]
 ];
+function descKey(d){return low(d).replace(/[\d*]+/g,'').replace(/\s+/g,' ').trim();}
 function guessCat(desc,bankCat){
-  var t=low(desc),i;
+  var t=low(desc),i,L=cfg.learn[descKey(desc)];
+  if(L)return L;
   for(i=0;i<RULES.length;i++)if(RULES[i][1].test(t))return RULES[i][0];
   if(bankCat){var b=low(bankCat);for(i=0;i<BANK_CATS.length;i++)if(BANK_CATS[i][1].test(b))return BANK_CATS[i][0];}
   return 'otros';
 }
 function cleanDesc(s){
   s=cs(s).replace(/\s+/g,' ').trim();
-  s=s.replace(/^(pago|compra)\s+(en|con tarjeta en|tarj\.?\s*en)\s+/i,'').replace(/\s+con tarjeta\b.*$/i,'').replace(/\s*\*\d{4}\s*$/,'');
+  s=s.replace(/^(pago|compra)\s+(en|con tarjeta en|tarj\.?\s*en)\s+/i,'').replace(/^(pago|recibo)\s+(?=\S)/i,'').replace(/\s+con tarjeta\b.*$/i,'').replace(/\s*\*{3}\d{4}\s*$/,'').replace(/\s*\*\d{4}\s*$/,'');
   if(s.length>3&&s===s.toUpperCase())s=s.toLowerCase();
   if(s)s=s.charAt(0).toUpperCase()+s.slice(1);
   return s.slice(0,80);
@@ -900,7 +903,7 @@ function buildCands(){
     if(m.cat>-1)bank=cs(r[m.cat])+' '+(subCol>-1?cs(r[subCol]):'');
     var k=date+'|'+exp,dup=seen[k]>0;
     if(dup)seen[k]--;
-    out.push({date:date,amount:exp,note:desc,cat:guessCat(desc,bank),dup:dup,sel:!dup});
+    out.push({date:date,amount:exp,note:desc,cat:guessCat(desc,bank),dup:dup,sel:!dup,manual:false});
   });
   imp.cands=out;imp.skipped=skipped;
 }
@@ -967,7 +970,14 @@ $('#i-pos').addEventListener('change',function(){imp.posExp=this.checked;impRebu
 $('#i-list').addEventListener('change',function(e){
   var t=e.target;
   if(t.dataset.k!==undefined){imp.cands[+t.dataset.k].sel=t.checked;impCount();}
-  else if(t.dataset.c!==undefined){imp.cands[+t.dataset.c].cat=t.value;}
+  else if(t.dataset.c!==undefined){
+    var x=imp.cands[+t.dataset.c],key=descKey(x.note);
+    x.cat=t.value;x.manual=true;
+    /* Si cambias una categoría, se aplica a los demás movimientos con la misma descripción */
+    imp.cands.forEach(function(o,k){
+      if(o!==x&&!o.manual&&key&&descKey(o.note)===key){o.cat=x.cat;var sel=document.querySelector('[data-c="'+k+'"]');if(sel)sel.value=x.cat;}
+    });
+  }
 });
 $('#i-all').addEventListener('click',function(){
   var any=imp.cands.some(function(x){return !x.sel;});
@@ -977,7 +987,7 @@ $('#i-cancel').addEventListener('click',function(){closeDlg(idlg);});
 $('#i-go').addEventListener('click',function(){
   var ch=imp.cands.filter(function(x){return x.sel;});if(!ch.length)return;
   var snap=snapshot(),last='';
-  ch.forEach(function(x){items.push({id:'imp-'+uid(),date:x.date,amount:x.amount,cat:x.cat,note:x.note});if(x.date>last)last=x.date;});
+  ch.forEach(function(x){items.push({id:'imp-'+uid(),date:x.date,amount:x.amount,cat:x.cat,note:x.note});if(x.date>last)last=x.date;if(x.manual&&descKey(x.note))cfg.learn[descKey(x.note)]=x.cat;});
   vy=+last.slice(0,4);vm=+last.slice(5,7)-1;
   save();closeDlg(idlg);render();
   toast(ch.length+' gastos importados.',function(){restoreSnap(snap);});
