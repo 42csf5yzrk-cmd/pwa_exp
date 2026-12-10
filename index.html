@@ -4,32 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis gastos</title>
-<meta name="claude:search" content="Aplicación personal para registrar gastos del día a día. Se añaden gastos con importe, categoría, fecha y nota, y se ve el total del mes, el desglose por categoría y la evolución de los últimos seis meses. Los datos se guardan en el propio dispositivo. Diseño sencillo en tonos verdes, pensado para el móvil, parecido a una app de finanzas personales.">
-<meta name="theme-color" content="#0f766e">
+<meta name="claude:search" content="Aplicación personal para registrar gastos del día a día. Se añaden gastos con importe, categoría, fecha y nota, y se ve el total del mes, el desglose por categoría y la evolución de los últimos seis meses. Los datos se guardan en el propio dispositivo. Diseño oscuro con acento lima, pensado para el móvil, parecido a una app de finanzas personales.">
+<meta name="theme-color" content="#0B0F0E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Diseño: una columna estrecha tipo libreta de cuentas; cifra grande arriba, detalle debajo. */
+/* Diseño B: oscuro y enérgico. Cifra enorme en lima, reparto en barra de colores y categorías en tarjetas. */
 :root{
-  --bg:#f3f6f5; --surface:#ffffff; --ink:#14201d; --muted:#5d6f6a; --line:#dbe4e1;
-  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d7eeea; --up:#b4432f;
-  --down:#1b7a4b; --warn:#b7791f;
-  --display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
-  --body:'Instrument Sans','Segoe UI',system-ui,sans-serif;
-  color-scheme:light;
+  --bg:#0B0F0E; --surface:#141B19; --ink:#EAF2EF; --muted:#93A8A2; --line:#24302C; --bar:#26332F;
+  --accent:#C6F432; --accent-ink:#0B0F0E; --accent-soft:#2D391C; --up:#F08A74;
+  --down:#6FD39B; --warn:#FDBA74;
+  --display:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  --body:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0e1614; --surface:#16211e; --ink:#e7f0ed; --muted:#93a8a2; --line:#27372f;
-  --accent:#34c3b3; --accent-ink:#06211d; --accent-soft:#1b3a35; --up:#f08a74; --down:#6fd39b; --warn:#f2c063;
-  color-scheme:dark;}}
-:root[data-theme="dark"]{
-  --bg:#0e1614; --surface:#16211e; --ink:#e7f0ed; --muted:#93a8a2; --line:#27372f;
-  --accent:#34c3b3; --accent-ink:#06211d; --accent-soft:#1b3a35; --up:#f08a74; --down:#6fd39b; --warn:#f2c063;
-  color-scheme:dark;}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
@@ -45,8 +37,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .month{display:flex;align-items:center;gap:4px;min-width:0}
 .month h1{margin:0;font-family:var(--display);font-size:clamp(1rem,4.4vw,1.25rem);font-weight:700;min-width:9.5rem;text-align:center;white-space:nowrap}
-.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:1.4rem;line-height:1;display:grid;place-items:center}
-.ghost{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:500;min-height:44px}
+.icon-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--muted);font-size:1.4rem;line-height:1;display:grid;place-items:center}
+.ghost{border:1px solid var(--line);background:none;border-radius:14px;padding:10px 14px;font-weight:500;min-height:44px}
+.linkbtn{border:0;background:none;color:var(--accent);font-weight:500;min-height:44px;padding:0 2px;font-size:.95rem}
 .note{background:var(--accent-soft);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.9rem}
 .note button{border:0;background:none;color:var(--accent);font-weight:600;padding:8px 0;min-height:44px;text-decoration:underline}
 .warn{background:color-mix(in srgb,var(--up) 14%,var(--surface));border-radius:12px;padding:10px 14px;font-size:.9rem}
@@ -64,37 +57,47 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <section aria-labelledby="t-total">
 <style>
-.hero{background:var(--accent);color:var(--accent-ink);border-radius:20px;padding:22px 20px;display:flex;flex-direction:column;gap:4px}
-.hero .eyebrow{margin:0;font-size:.85rem;opacity:.85}
-.hero .total{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,12vw,3.4rem);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.hero .delta{margin:0;font-size:.9rem;opacity:.9}
-.hbar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--accent-ink) 25%,transparent);overflow:hidden;margin-top:12px}
-.hbar i{display:block;height:100%;width:0;background:var(--accent-ink);border-radius:99px;transition:width .3s}
-.bline{margin:6px 0 0;font-size:.9rem;font-weight:600}
-.hero-link{align-self:flex-start;margin-top:10px;border:1px solid color-mix(in srgb,var(--accent-ink) 45%,transparent);background:none;color:var(--accent-ink);border-radius:99px;padding:6px 14px;min-height:40px;font-size:.85rem;font-weight:600}
+section[aria-labelledby="t-total"]{display:flex;flex-direction:column;gap:14px}
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:120px;background:linear-gradient(to top,var(--bg) 35%,transparent);pointer-events:none;z-index:1}
+.hero{display:flex;flex-direction:column;gap:2px}
+.hero .eyebrow{margin:0;font-size:.9rem;color:var(--muted)}
+.hero .total{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(2.8rem,15vw,3.9rem);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--accent)}
+.hero .delta{margin:0;font-size:.9rem;color:var(--muted)}
+.split{display:flex;height:14px;border-radius:99px;overflow:hidden;gap:2px;margin-top:14px;background:var(--line)}
+.split i{display:block;height:100%;min-width:3px}
+.bcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.bhead{display:flex;justify-content:space-between;font-size:.9rem}
+.bhead b{font-weight:600}
+.hbar{height:6px;border-radius:99px;background:var(--line);margin:10px 0 8px;overflow:hidden}
+.hbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s}
+.hbar i.warn{background:var(--warn)}.hbar i.over{background:var(--up)}
+.bline{margin:0;font-size:.85rem;color:var(--muted)}
+.hero-link{align-self:flex-start;margin-top:6px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:6px 14px;min-height:40px;font-size:.85rem;font-weight:500}
 </style>
 <div class="hero">
-  <p class="eyebrow" id="t-total">Gastado en el mes</p>
+  <p class="eyebrow" id="t-total">Gastado este mes</p>
   <p class="total" id="total">0,00&nbsp;€</p>
   <p class="delta" id="delta"></p>
-  <div id="budget" hidden><div class="hbar"><i id="hbarFill"></i></div><p class="bline" id="bline"></p></div>
-  <button class="hero-link" id="budgetBtn" type="button">Fijar presupuesto</button>
+  <div class="split" id="split" role="img" aria-label="Reparto del gasto por categoría"></div>
 </div>
+<div class="bcard" id="budget" hidden><div class="bhead"><span>Presupuesto del mes</span><b id="bpct"></b></div><div class="hbar"><i id="hbarFill"></i></div><p class="bline" id="bline"></p></div>
+<button class="hero-link" id="budgetBtn" type="button">Fijar presupuesto</button>
 </section>
 
 <section aria-labelledby="t-cats">
 <style>
-h2{margin:0 0 12px;font-family:var(--display);font-size:1.05rem;font-weight:700}
-.cats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
-.cats li{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline}
-.cats .name{font-weight:500}
-.cats .amt{font-variant-numeric:tabular-nums;font-weight:600}
-.cats .bar{grid-column:1 / -1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
-.cats .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.cats .bar i.warn{background:var(--warn)}
-.cats .bar i.over{background:var(--up)}
+h2{margin:0 0 12px;font-family:var(--display);font-size:1.05rem;font-weight:600}
+.cats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cats li.tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cats .name{display:flex;align-items:flex-start;gap:8px;font-size:.85rem;color:var(--muted)}
+.cats .dot{flex:none;width:8px;height:8px;border-radius:99px;margin-top:.45em}
+.cats .amt{font-family:var(--display);font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.cats .bar{height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.cats .bar i{display:block;height:100%;border-radius:99px}
+.cats .pct{color:var(--muted);font-size:.8rem}
 .cats .over-txt{color:var(--up)}
-.cats .pct{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:6px}
+.cats li.more{background:none;border-style:dashed}
+.cats li.wide{grid-column:1 / -1}
 .empty{color:var(--muted);margin:0}
 </style>
 <h2 id="t-cats">Por categoría</h2>
@@ -105,8 +108,8 @@ h2{margin:0 0 12px;font-family:var(--display);font-size:1.05rem;font-weight:700}
 <style>
 .hist{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:150px}
 .hist button{border:0;background:none;padding:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:6px;min-width:0}
-.hist .val{font-size:.7rem;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hist .col{background:var(--line);border-radius:8px 8px 4px 4px;min-height:4px}
+.hist .val{font-size:.72rem;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hist .col{background:var(--bar);border-radius:6px;min-height:4px}
 .hist .cur .col{background:var(--accent)}
 .hist .cur .val,.hist .cur .lbl{color:var(--ink);font-weight:600}
 .hist .lbl{font-size:.75rem;color:var(--muted);text-align:center;text-transform:capitalize}
@@ -119,24 +122,24 @@ h2{margin:0 0 12px;font-family:var(--display);font-size:1.05rem;font-weight:700}
 <style>
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .sec-head h2{margin:0}
-.day{margin:0 0 6px;font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.02em}
-.group{margin-bottom:18px}
-.rows{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;border:0;background:none;padding:12px 16px;min-height:56px;align-items:center}
-.row + .row{border-top:1px solid var(--line)}
+.day{margin:0 0 2px;font-size:.75rem;color:var(--muted);font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+.group{margin-bottom:14px}
+.rows{}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;border:0;background:none;padding:8px 0;min-height:56px;align-items:center;border-bottom:1px solid var(--line)}
 .row .what{font-weight:500;overflow-wrap:anywhere}
 .row .cat{color:var(--muted);font-size:.85rem}
 .row .amt{grid-row:1 / span 2;grid-column:2;font-variant-numeric:tabular-nums;font-weight:600}
-.cta{border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;padding:12px 16px;min-height:44px;margin-top:12px}
+.cta{border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:600;padding:12px 16px;min-height:44px;margin-top:12px}
 </style>
-<div class="sec-head"><h2 id="t-list">Movimientos</h2><button class="ghost" id="impBtn" type="button">Importar extracto</button></div>
+<div class="sec-head"><h2 id="t-list">Movimientos</h2><button class="linkbtn" id="impBtn" type="button">Importar extracto</button></div>
 <div id="list"></div>
 </section>
 </main>
 
 <style>
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));border:0;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:1rem;padding:0 26px;height:56px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-dialog{border:0;border-radius:20px;padding:0;background:var(--surface);color:var(--ink);width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px)}
+.fab{z-index:2;position:fixed;right:max(20px,calc(50% - 260px));bottom:calc(24px + env(safe-area-inset-bottom));border:0;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:1rem;padding:0 24px;height:60px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(198,244,50,.25)}
+.fab span{font-size:1.5rem;line-height:1;font-weight:500}
+dialog{border:1px solid var(--line);border-radius:22px;padding:0;background:var(--surface);color:var(--ink);width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .sheet{padding:20px;display:flex;flex-direction:column;gap:16px}
 .sheet h3{margin:0;font-family:var(--display);font-size:1.2rem}
@@ -188,7 +191,7 @@ details[open] summary{margin-bottom:8px}
 textarea.input{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:.8rem;resize:vertical}
 .hint{margin:0;color:var(--muted);font-size:.85rem}
 </style>
-<button class="fab" id="fab" type="button">+ Añadir gasto</button>
+<button class="fab" id="fab" type="button"><span aria-hidden="true">+</span>Añadir gasto</button>
 
 <dialog id="dlg" aria-labelledby="dlg-title">
   <form class="sheet" id="form" novalidate>
@@ -309,11 +312,13 @@ textarea.input{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-si
 'use strict';
 var KEY='gastos.v1', CFG_KEY='gastos.cfg.v1';
 var CATS=[{id:'comida',n:'Supermercado'},{id:'restaurantes',n:'Restaurantes y bares'},{id:'transporte',n:'Transporte'},{id:'gasolina',n:'Gasolina'},{id:'peajes',n:'Peajes'},{id:'vivienda',n:'Vivienda'},{id:'suministros',n:'Suministros'},{id:'suscripciones',n:'Suscripciones'},{id:'ocio',n:'Ocio'},{id:'salud',n:'Salud'},{id:'personal',n:'Cuidado personal'},{id:'mascotas',n:'Mascotas'},{id:'compras',n:'Compras'},{id:'deudas',n:'Préstamos y deudas'},{id:'otros',n:'Otros'}];
+var CAT_COLORS={deudas:'#C6F432',vivienda:'#34D3B3',restaurantes:'#7DD3FC',comida:'#A78BFA',gasolina:'#F9A8D4',peajes:'#FDBA74',compras:'#FDE68A',otros:'#64748B',transporte:'#60A5FA',suministros:'#F0ABFC',suscripciones:'#FCA5A5',ocio:'#86EFAC',salud:'#FB7185',personal:'#D8B4FE',mascotas:'#F59E0B'};
+function catColor(id){return CAT_COLORS[id]||'#64748B';}
 function catName(id){for(var i=0;i<CATS.length;i++){if(CATS[i].id===id)return CATS[i].n;}return 'Otros';}
 function $(s){return document.querySelector(s);}
 function pad(n){return String(n).padStart(2,'0');}
 function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
-var nf=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
+var nf=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',useGrouping:'always'});
 function eur(c){return nf.format(c/100);}
 function eurShort(c){return Math.round(c/100)+' €';}
 function esc(s){return String(s).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
@@ -420,9 +425,11 @@ function render(){
   if(B.total){
     var q=total/B.total;
     $('#budget').hidden=false;
-    $('#hbarFill').style.width=Math.min(100,Math.round(q*100))+'%';
+    $('#bpct').textContent=Math.round(q*100)+' %';
+    $('#bpct').style.color=q>=1?'var(--up)':q>=0.8?'var(--warn)':'var(--accent)';
+    var hf=$('#hbarFill');hf.style.width=Math.min(100,Math.round(q*100))+'%';hf.className=q>=1?'over':q>=0.8?'warn':'';
     $('#bline').textContent=total<=B.total
-      ?'Quedan '+eur(B.total-total)+' de '+eur(B.total)+' ('+Math.round(q*100)+' %)'
+      ?'Te quedan '+eur(B.total-total)+' de '+eur(B.total)
       :'Te has pasado '+eur(total-B.total)+' del presupuesto de '+eur(B.total);
   }else $('#budget').hidden=true;
 
@@ -430,17 +437,19 @@ function render(){
   var sums={};mine.forEach(function(i){sums[i.cat]=(sums[i.cat]||0)+i.amount;});
   Object.keys(B.cats).forEach(function(k){if(!(k in sums))sums[k]=0;});
   var rows=Object.keys(sums).map(function(k){return {id:k,v:sums[k]};}).sort(function(a,b){return b.v-a.v;});
+  var maxv=rows.length?rows[0].v:0;
+  $('#split').innerHTML=total?rows.filter(function(r){return r.v>0;}).map(function(r){return '<i style="width:'+(r.v/total*100).toFixed(2)+'%;background:'+catColor(r.id)+'"></i>';}).join(''):'';
   $('#cats').innerHTML=rows.length?rows.map(function(r){
-    var lim=B.cats[r.id],w,cls='',info;
+    var lim=B.cats[r.id],w,cls='',info,col=catColor(r.id);
     if(lim){
       var cq=r.v/lim;w=Math.min(100,Math.round(cq*100));
-      cls=cq>=1?'over':cq>=0.8?'warn':'';
-      info=cq>=1?'<span class="pct over-txt">'+Math.round(cq*100)+' % de '+eurShort(lim)+'</span>':'<span class="pct">'+Math.round(cq*100)+' % de '+eurShort(lim)+'</span>';
+      if(cq>=1)col='var(--up)';else if(cq>=0.8)col='var(--warn)';
+      info='<span class="pct'+(cq>=1?' over-txt':'')+'">'+Math.round(cq*100)+' % de '+eurShort(lim)+'</span>';
     }else{
-      w=total?Math.round(r.v/total*100):0;info='<span class="pct">'+w+' %</span>';
+      w=maxv?Math.round(r.v/maxv*100):0;info='<span class="pct">'+(total?Math.round(r.v/total*100):0)+' % del mes</span>';
     }
-    return '<li><span class="name">'+esc(catName(r.id))+info+'</span><span class="amt">'+eur(r.v)+'</span><span class="bar"><i class="'+cls+'" style="width:'+w+'%"></i></span></li>';
-  }).join(''):'<li><p class="empty">Aquí verás en qué se va el dinero cuando añadas gastos.</p></li>';
+    return '<li class="tile"><span class="name"><i class="dot" style="background:'+catColor(r.id)+'"></i><span>'+esc(catName(r.id))+'</span></span><span class="amt">'+eur(r.v)+'</span><span class="bar"><i style="width:'+Math.max(w,2)+'%;background:'+col+'"></i></span>'+info+'</li>';
+  }).join(''):'<li class="wide"><p class="empty">Aquí verás en qué se va el dinero cuando añadas gastos.</p></li>';
 
   /* Histórico */
   var hs=[],max=0,k;
@@ -1036,7 +1045,7 @@ $('#i-file').addEventListener('change',function(){
     if(!res){toast('No he encontrado una tabla de movimientos en ese archivo.');return;}
     imp=res;imp.note=pdfNote;$('#i-name').textContent=f.name;
     buildCands();impRender();$('#i-body').scrollTop=0;
-    openDlg(idlg);
+    openDlg(idlg);$('#i-go').focus();
   }).catch(function(e){input.value='';toast(e&&e.message==='pdf-vacio'?'No he encontrado movimientos en ese PDF. Solo leo el “Extracto integrado” de ING.':'No he podido leer ese archivo. Prueba con PDF, CSV o Excel (.xlsx/.xls).');});
 });
 [['i-date','date'],['i-desc','desc'],['i-amt','amt'],['i-deb','deb'],['i-cre','cre'],['i-cat','cat']].forEach(function(p){
