@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Mis gastos</title>
 <meta name="claude:search" content="Aplicación personal para registrar gastos del día a día. Se añaden gastos con importe, categoría, fecha y nota, y se ve el total del mes, el desglose por categoría y la evolución de los últimos seis meses. Los datos se guardan en el propio dispositivo. Diseño oscuro con acento lima, pensado para el móvil, parecido a una app de finanzas personales.">
 <meta name="theme-color" content="#0B0F0E">
@@ -158,6 +158,53 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1}
 .btn.danger{color:var(--up)}
 .err{margin:0;color:var(--up);font-size:.9rem;min-height:1.3em}
+html:has(dialog[open]){overflow:hidden}
+input[type=date].input{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+/* Hoja inferior para añadir gasto: cabecera y botón Guardar fijos, el centro se desplaza; sube con el teclado */
+#dlg{margin:auto auto 0;width:100%;max-width:560px;max-height:calc(var(--vvh,100dvh) - 8px);border-radius:22px 22px 0 0;border-bottom:0;transform:translateY(calc(-1 * var(--kb,0px)));overflow:hidden}
+#dlg[open]{display:flex;flex-direction:column}
+#form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.fhead{display:grid;grid-template-columns:48px 1fr 92px;align-items:center;padding:6px 8px 0}
+.fhead h3{margin:0;text-align:center;font-family:var(--display);font-size:1.05rem;font-weight:600}
+.iconx{width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:1.7rem;line-height:1;border-radius:12px}
+.fhead .linkbtn{justify-self:end;color:var(--up)}
+.fbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 16px;display:flex;flex-direction:column;gap:18px}
+.amount-wrap{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:6px 0 2px;border-bottom:2px solid var(--line);cursor:text}
+.amount-wrap:focus-within{border-color:var(--accent)}
+.amount-in{font:700 2.8rem/1.15 var(--display);color:var(--accent);background:none;border:0;outline:0;padding:0;text-align:right;width:3em;min-width:2.2em;max-width:85%;font-variant-numeric:tabular-nums;caret-color:var(--accent)}
+.amount-in::placeholder{color:#4A5A55}
+.amount-wrap .cur{font:600 1.6rem var(--display);color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#f-err{text-align:center;min-height:0}
+#f-err:empty{display:none}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cgrid.collapsed label:nth-child(n+7){display:none}
+.morecats{justify-self:start;margin-top:2px}
+.cgrid label{position:relative;display:block}
+.cgrid input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.cgrid span{display:flex;align-items:center;gap:7px;min-height:48px;height:100%;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-size:.95rem;line-height:1.2;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.cgrid span i{flex:none;width:9px;height:9px;border-radius:99px}
+.cgrid input:checked + span{border-color:var(--accent);background:var(--accent-soft);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent)}
+.cgrid input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-size:.95rem;text-align:center;padding:4px 6px;line-height:1.15}
+.seg input:checked + span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+#f-date{margin-top:8px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;cursor:pointer}
+.switch b{display:block;font-weight:500}
+.switch small{display:block;color:var(--muted);font-size:.82rem;line-height:1.3}
+.switch small:empty{display:none}
+.switch input{-webkit-appearance:none;appearance:none;flex:none;width:52px;height:32px;border-radius:99px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
+.switch input::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:99px;background:var(--ink);transition:transform .15s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(20px);background:var(--accent-ink)}
+.switch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ffoot{padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+.btn.big{width:100%;min-height:56px;font-size:1.05rem;border-radius:16px}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:1rem!important;color:var(--ink)!important;cursor:pointer}
 .check input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
 .bgrid{display:grid;grid-template-columns:1fr 8.5rem;gap:8px 12px;align-items:center}
@@ -194,34 +241,39 @@ textarea.input{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-si
 <button class="fab" id="fab" type="button"><span aria-hidden="true">+</span>Añadir gasto</button>
 
 <dialog id="dlg" aria-labelledby="dlg-title">
-  <form class="sheet" id="form" novalidate>
-    <h3 id="dlg-title">Nuevo gasto</h3>
-    <div class="field">
-      <label for="f-amount">Importe (€)</label>
-      <input class="input amount" id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0,00" required>
+  <form id="form" novalidate>
+    <header class="fhead">
+      <button type="button" class="iconx" id="f-cancel" aria-label="Cerrar">&times;</button>
+      <h3 id="dlg-title">Nuevo gasto</h3>
+      <button type="button" class="linkbtn" id="f-del" hidden>Eliminar</button>
+    </header>
+    <div class="fbody">
+      <div>
+        <label class="amount-wrap" for="f-amount"><span class="sr">Importe en euros</span><input class="amount-in" id="f-amount" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,00" aria-describedby="f-err"><span class="cur" aria-hidden="true">€</span></label>
+        <p class="err" id="f-err" role="alert"></p>
+      </div>
+      <fieldset class="field">
+        <legend>Categoría</legend>
+        <div class="cgrid collapsed" id="f-cats"></div>
+        <button type="button" class="linkbtn morecats" id="f-morecats" aria-controls="f-cats" aria-expanded="false">Ver todas las categorías</button>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Fecha</legend>
+        <div class="seg" id="f-when">
+          <label><input type="radio" name="when" value="hoy"><span>Hoy</span></label>
+          <label><input type="radio" name="when" value="ayer"><span>Ayer</span></label>
+          <label><input type="radio" name="when" value="otra"><span id="f-when-other">Otra fecha</span></label>
+        </div>
+        <input class="input" id="f-date" type="date" aria-label="Fecha del gasto" hidden>
+      </fieldset>
+      <div class="field">
+        <label for="f-note">Nota (opcional)</label>
+        <input class="input" id="f-note" maxlength="80" autocomplete="off" list="f-notes" enterkeyhint="done" placeholder="Ej. Mercadona">
+        <datalist id="f-notes"></datalist>
+      </div>
+      <label class="switch"><span><b>Repetir cada mes</b><small id="f-rec-hint"></small></span><input type="checkbox" id="f-rec" role="switch"></label>
     </div>
-    <fieldset class="field">
-      <legend>Categoría</legend>
-      <div class="chips" id="f-cats"></div>
-    </fieldset>
-    <div class="field">
-      <label for="f-date">Fecha</label>
-      <input class="input" id="f-date" type="date" required>
-    </div>
-    <div class="field">
-      <label for="f-note">Nota (opcional)</label>
-      <input class="input" id="f-note" maxlength="80" autocomplete="off" placeholder="Ej. supermercado">
-    </div>
-    <div class="field">
-      <label class="check"><input type="checkbox" id="f-rec"><span>Repetir cada mes</span></label>
-      <p class="hint" id="f-rec-hint"></p>
-    </div>
-    <p class="err" id="f-err" role="alert"></p>
-    <div class="actions">
-      <button class="btn primary" type="submit">Guardar</button>
-      <button class="btn" type="button" id="f-cancel">Cancelar</button>
-      <button class="btn danger" type="button" id="f-del" hidden>Eliminar</button>
-    </div>
+    <footer class="ffoot"><button class="btn primary big" type="submit" id="f-save">Guardar gasto</button></footer>
   </form>
 </dialog>
 
@@ -490,9 +542,47 @@ function openDlg(d){if(d.showModal)d.showModal();else d.setAttribute('open','');
 function closeDlg(d){if(d.close)d.close();else d.removeAttribute('open');}
 
 /* ---------- Formulario de gasto ---------- */
-$('#f-cats').innerHTML=CATS.map(function(c){return '<label><input type="radio" name="cat" value="'+c.id+'"><span>'+c.n+'</span></label>';}).join('');
-var dlg=$('#dlg');
-function setCat(id){var r=document.querySelector('input[name="cat"][value="'+id+'"]');if(r)r.checked=true;}
+var dlg=$('#dlg'),catTouched=false;
+function setCat(id){
+  var r=document.querySelector('input[name="cat"][value="'+id+'"]');if(!r)return;r.checked=true;
+  var idx=[].indexOf.call(document.querySelectorAll('#f-cats input'),r);
+  if(idx>=6)showAllCats(true);
+}
+function showAllCats(on){
+  $('#f-cats').classList.toggle('collapsed',!on);
+  var b=$('#f-morecats');b.setAttribute('aria-expanded',on?'true':'false');b.textContent=on?'Ver menos':'Ver todas las categorías';
+}
+/* Categorías ordenadas por uso en los últimos 4 meses: las que más usas quedan arriba, al alcance del pulgar */
+function catOrder(){
+  var lim=new Date();lim.setMonth(lim.getMonth()-4);var from=lim.toISOString().slice(0,10),cnt={};
+  items.forEach(function(i){if(i.date>=from)cnt[i.cat]=(cnt[i.cat]||0)+1;});
+  return CATS.slice().sort(function(a,b){
+    if(a.id==='otros')return 1;if(b.id==='otros')return -1;
+    return (cnt[b.id]||0)-(cnt[a.id]||0)||CATS.indexOf(a)-CATS.indexOf(b);
+  });
+}
+function renderCatGrid(){
+  $('#f-cats').innerHTML=catOrder().map(function(c){return '<label><input type="radio" name="cat" value="'+c.id+'"><span><i style="background:'+catColor(c.id)+'"></i>'+esc(c.n)+'</span></label>';}).join('');
+}
+function shiftDay(d,n){var x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());}
+function setWhen(date){
+  var t=today(),w=date===t?'hoy':date===shiftDay(t,-1)?'ayer':'otra';
+  document.querySelector('input[name="when"][value="'+w+'"]').checked=true;
+  $('#f-date').value=date;$('#f-date').hidden=w!=='otra';
+}
+function fitAmount(){var el=$('#f-amount');el.style.width=Math.max(3,(el.value||'0,00').length*0.62+0.3)+'em';}
+function recentNotes(){
+  var seen={},out=[];
+  items.slice().sort(function(a,b){return a.date<b.date?1:-1;}).forEach(function(i){var n=(i.note||'').trim();if(n&&!seen[n.toLowerCase()]&&out.length<40){seen[n.toLowerCase()]=1;out.push(n);}});
+  return out;
+}
+/* Si la nota coincide con un gasto anterior, propone su categoría (mientras no la hayas tocado) */
+function catFromNote(n){
+  n=(n||'').trim().toLowerCase();if(!n)return '';
+  var best=null;items.forEach(function(i){if((i.note||'').trim().toLowerCase()===n&&(!best||i.date>best.date))best=i;});
+  if(best)return best.cat;
+  var L=cfg.learn[descKey(n)];return L||'';
+}
 function updateRecHint(){
   var d=$('#f-date').value,on=$('#f-rec').checked,h='';
   if(on&&/^\d{4}-\d{2}-\d{2}$/.test(d)){
@@ -504,22 +594,48 @@ function updateRecHint(){
   $('#f-rec-hint').textContent=h;
 }
 function openForm(id){
-  editingId=id||null;
+  editingId=id||null;catTouched=!!id;
   var it=id?getItem(id):null;
   $('#dlg-title').textContent=it?'Editar gasto':'Nuevo gasto';
+  $('#f-save').textContent=it?'Guardar cambios':'Guardar gasto';
   $('#f-amount').value=it?(it.amount/100).toFixed(2).replace('.',','):'';
-  setCat(it?it.cat:'comida');
+  fitAmount();
+  renderCatGrid();showAllCats(false);
+  setCat(it?it.cat:catOrder()[0].id);
   var def=today();
   if(!it){var k=monthKey(vy,vm);if(def.indexOf(k)!==0)def=k+'-01';}
-  $('#f-date').value=it?it.date:def;
+  setWhen(it?it.date:def);
   $('#f-note').value=it?it.note||'':'';
+  $('#f-notes').innerHTML=recentNotes().map(function(n){return '<option value="'+esc(n)+'">';}).join('');
   $('#f-rec').checked=!!(it&&it.rec&&findRule(it.rec));
   updateRecHint();
   $('#f-err').textContent='';
   $('#f-del').hidden=!it;
+  vvSync();
   openDlg(dlg);
-  $('#f-amount').focus();
+  $('#dlg .fbody').scrollTop=0;
+  if(!it)$('#f-amount').focus();else $('#f-save').focus();
 }
+/* Teclado del móvil: la hoja se mantiene por encima y el botón Guardar siempre a la vista */
+function vvSync(){
+  var vv=window.visualViewport;if(!vv)return;
+  var kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
+  document.documentElement.style.setProperty('--kb',kb+'px');
+  document.documentElement.style.setProperty('--vvh',Math.round(vv.height)+'px');
+}
+if(window.visualViewport){visualViewport.addEventListener('resize',vvSync);visualViewport.addEventListener('scroll',vvSync);}
+$('#f-amount').addEventListener('input',function(){fitAmount();$('#f-err').textContent='';});
+$('#f-amount').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();this.blur();}});
+$('#f-cats').addEventListener('change',function(){catTouched=true;});
+$('#f-morecats').addEventListener('click',function(){showAllCats($('#f-cats').classList.contains('collapsed'));});
+$('#f-when').addEventListener('change',function(e){
+  var w=e.target.value,t=today();
+  if(w==='hoy')setWhen(t);
+  else if(w==='ayer')setWhen(shiftDay(t,-1));
+  else{var d=$('#f-date');d.hidden=false;try{if(d.showPicker)d.showPicker();else d.focus();}catch(err){d.focus();}}
+  updateRecHint();
+});
+$('#f-note').addEventListener('input',function(){if(catTouched)return;var c=catFromNote(this.value);if(c)setCat(c);});
 $('#f-rec').addEventListener('change',updateRecHint);
 $('#f-date').addEventListener('change',updateRecHint);
 $('#fab').addEventListener('click',function(){openForm();});
@@ -545,7 +661,7 @@ $('#form').addEventListener('submit',function(e){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){err.textContent='Elige una fecha.';return;}
   var cat=chosen?chosen.value:'otros', key=date.slice(0,7);
   var rec={date:date,amount:cents,cat:cat,note:$('#f-note').value.trim()};
-  var before=budgetLevels(key,cat);
+  var before=budgetLevels(key,cat),snapBefore=snapshot();
   var old=editingId?getItem(editingId):null;
   /* Si cambias la categoría de un gasto importado, la app lo recuerda para los próximos extractos */
   if(old&&old.id.indexOf('imp-')===0&&old.cat!==cat&&descKey(old.note))cfg.learn[descKey(old.note)]=cat;
@@ -573,7 +689,7 @@ $('#form').addEventListener('submit',function(e){
   vy=+date.slice(0,4);vm=+date.slice(5,7)-1;
   save();closeDlg(dlg);render();
   var a=budgetAlert(before,budgetLevels(key,cat),cat);
-  if(a)toast(a);
+  toast(a||((old?'Gasto actualizado: ':'Gasto añadido: ')+eur(cents)+' en '+catName(cat)+'.'),function(){restoreSnap(snapBefore);});
 });
 $('#f-del').addEventListener('click',function(){
   var it=getItem(editingId);if(!it)return;
