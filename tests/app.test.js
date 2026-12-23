@@ -1,0 +1,167 @@
+// Pruebas de la app en un navegador real, con datos inventados.
+// Uso: node tests/app.test.js   (necesita Playwright con Chromium)
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const server = http.createServer((q, r) => {
+  const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'text/plain' }); r.end(b); });
+});
+
+// Datos con el formato de la versión anterior: sin ingresos ni preferencias
+function oldData() {
+  const items = []; let n = 0;
+  const add = (date, amount, cat, note, pre = 'imp-') => { if (date <= '2026-12-23') items.push({ id: pre + (++n), date, amount, cat, note }); };
+  for (let m = 1; m <= 12; m++) {
+    const k = '2026-' + String(m).padStart(2, '0') + '-';
+    add(k + '01', 65000, 'vivienda', 'Alquiler piso');
+    add(k + '03', 1299, 'suscripciones', 'Netflix.com');
+    add(k + '27', 4210 + m * 37, 'suministros', 'Pepe energy');
+    for (let i = 0; i < 6; i++) add(k + String(2 + i * 4).padStart(2, '0'), 2300 + ((m * 7 + i * 13) % 17) * 190, 'comida', i % 2 ? 'Mercadona la rambla' : 'Mercadona 3087 centro');
+    for (let i = 0; i < 9; i++) add(k + String(1 + i * 3).padStart(2, '0'), 421, 'peajes', 'Awai aucat barcelona');
+    for (let i = 0; i < 4; i++) add(k + String(5 + i * 6).padStart(2, '0'), 1400 + ((m * 5 + i * 11) % 13) * 210, 'restaurantes', ['Bar la plaza', 'Paypal *glovo', 'Sushi mori', 'Cafe central'][i]);
+    add(k + '12', 4500 + m * 100, 'gasolina', 'Plenergy');
+  }
+  add('2026-12-20', 250, 'restaurantes', 'Café', 'm'); add('2026-12-21', 250, 'restaurantes', 'Café', 'm');
+  const cfg = { budget: { total: 150000, cats: { restaurantes: 12000 } }, rules: [{ id: 'gym', amount: 3500, cat: 'cmia', note: 'Gimnasio', day: 28, start: '2026-11', skip: [] }], learn: {}, catx: { cmia: { custom: true, n: 'Deporte', color: '#2DD4BF' } } };
+  return { items, cfg };
+}
+const CSV = 'Fecha operación;Concepto;Importe;Saldo\n01/11/2026;"Pago TIENDA RARA ***1111";-20,00;1\n02/11/2026;"Pago TIENDA RARA ***1111";-30,00;1\n03/11/2026;"Pago AUCAT ***1111";-4,21;1\n03/11/2026;"Pago AUCAT ***1111";-4,21;1\n05/11/2026;"Pago LIBRERIA ***1111";-9,99;1\n16/11/2026;"Traspaso recibido";600,00;1\n30/11/2026;"Ingreso Nómina ABONO NOMINA";1.850,00;1\n';
+
+module.exports = { oldData, server };
+if (require.main === module) (async () => {
+  await new Promise((ok) => server.listen(0, ok));
+  const URL_ = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch();
+  let done = 0;
+  async function test(name, fn, seed) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'es-ES', timezoneId: 'Europe/Madrid' });
+    const p = await ctx.newPage(), errs = [];
+    await p.clock.setFixedTime(new Date('2026-12-23T11:00:00'));
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    if (seed) await p.addInitScript((d) => { if (!localStorage.getItem('gastos.v1')) { localStorage.setItem('gastos.v1', JSON.stringify(d.items)); localStorage.setItem('gastos.cfg.v1', JSON.stringify(d.cfg)); } }, seed);
+    await p.goto(URL_);
+    const ls = (k) => p.evaluate((x) => JSON.parse(localStorage.getItem(x)), k);
+    try { await fn(p, ls, ctx); assert.deepStrictEqual(errs, []); done++; console.log('ok  ' + name); }
+    catch (e) { process.exitCode = 1; console.log('MAL ' + name + '\n    ' + e.message.split('\n').slice(0, 6).join('\n    ')); }
+    await ctx.close();
+  }
+  const upload = (p, files) => p.setInputFiles('#i-file', files.map((c, i) => ({ name: `e${i}.csv`, mimeType: 'text/csv', buffer: Buffer.from(c) })));
+
+  await test('Los datos de la versión anterior se conservan y cuadran', async (p, ls) => {
+    const d = oldData();
+    const dec = d.items.filter((i) => i.date.startsWith('2026-12')).reduce((s, i) => s + i.amount, 0);
+    const shown = await p.textContent('#home .total');
+    assert.strictEqual(Math.round(parseFloat(shown.replace(/[^\d,]/g, '').replace(',', '.')) * 100), dec);
+    await p.click('#fab'); await p.fill('#f-amount', '10'); await p.click('#f-save');
+    const after = await ls('gastos.v1');
+    d.items.forEach((i) => assert.deepStrictEqual(after.find((x) => x.id === i.id), i));
+    assert.strictEqual(after.length, d.items.length + 2); // el fijo de noviembre (28) y el nuevo
+    const c = await ls('gastos.cfg.v1');
+    assert.deepStrictEqual([c.budget, c.catx], [d.cfg.budget, d.cfg.catx]);
+  }, oldData());
+
+  await test('Importar agrupa, separa ingresos y no duplica', async (p, ls) => {
+    await upload(p, [CSV]);
+    await p.waitForSelector('#idlg[open]');
+    assert.strictEqual(await p.locator('#i-list .irow').count(), 5);
+    assert.match(await p.textContent('#i-go'), /5 gastos \(68,41\s€\) y 1 ingreso/);
+    await p.locator('.irow', { hasText: 'Tienda rara' }).locator('select').selectOption('mascotas');
+    await p.click('#i-go');
+    assert.strictEqual((await ls('gastos.v1')).filter((i) => i.cat === 'mascotas').length, 2);
+    assert.deepStrictEqual((await ls('gastos.inc.v1')).map((i) => i.amount), [185000]);
+    assert.strictEqual((await ls('gastos.cfg.v1')).learn['tienda rara'], 'mascotas');
+    await upload(p, [CSV]); await p.waitForSelector('#idlg[open]');
+    assert.ok(await p.isDisabled('#i-go'));
+  });
+
+  await test('Dos archivos solapados a la vez cuentan una sola vez', async (p, ls) => {
+    await upload(p, [CSV, CSV + '29/11/2026;"Pago PANADERIA";-3,00;1\n']);
+    await p.waitForSelector('#idlg[open]'); await p.click('#i-go');
+    assert.strictEqual((await ls('gastos.v1')).length, 6); assert.strictEqual((await ls('gastos.inc.v1')).length, 1);
+  });
+
+  await test('Un gasto apuntado a mano se reconoce aunque el banco lo cargue días después', async (p) => {
+    await upload(p, ['Fecha;Concepto;Importe\n23/12/2026;"Pago LIBRERIA";-9,99\n']);
+    await p.waitForSelector('#idlg[open]');
+    assert.match(await p.textContent('#i-list'), /Ya los tienes/); assert.ok(await p.isDisabled('#i-go'));
+  }, { items: [{ id: 'a1', date: '2026-12-20', amount: 999, cat: 'compras', note: 'Libro' }], cfg: {} });
+
+  await test('Ingreso: crear, repetir, editar y borrar con deshacer', async (p, ls) => {
+    await p.click('#fab'); await p.click('#f-kind label:last-child');
+    assert.ok(!(await p.isVisible('#f-catbox')));
+    await p.fill('#f-amount', '1.500,50'); await p.fill('#f-note', 'Nómina'); await p.click('.switch:has(#f-rec)'); await p.click('#f-save');
+    let inc = await ls('gastos.inc.v1'); assert.strictEqual(inc[0].amount, 150050);
+    assert.strictEqual((await ls('gastos.cfg.v1')).rules[0].kind, 'in'); assert.deepStrictEqual(await ls('gastos.v1'), []);
+    await p.click('.row'); await p.fill('#f-amount', '1600'); await p.click('#f-save');
+    inc = await ls('gastos.inc.v1'); assert.deepStrictEqual(inc.map((i) => i.amount), [160000]);
+    await p.click('.row'); await p.click('#f-del'); assert.deepStrictEqual(await ls('gastos.inc.v1'), []);
+    await p.click('#toast-undo'); assert.strictEqual((await ls('gastos.inc.v1')).length, 1);
+  });
+
+  await test('Detecta recibos y suscripciones, pero no peajes ni compras', async (p) => {
+    await p.goto(URL_ + '#analisis');
+    const t = await p.textContent('#ana .card:last-child');
+    ['Alquiler piso', 'Netflix', 'Pepe energy', 'Gimnasio'].forEach((x) => assert.ok(t.includes(x), x));
+    ['aucat', 'Mercadona', 'Plenergy'].forEach((x) => assert.ok(!t.includes(x), x));
+  }, oldData());
+
+  await test('Buscar en todos los meses y filtrar', async (p) => {
+    await p.click('.tabs a[href="#movs"]'); await p.fill('#q', 'netflix'); await p.waitForFunction(() => /^12 mov/.test(document.querySelector('#movSum').textContent));
+    await p.fill('#q', ''); await p.selectOption('#fcat', 'gasolina'); await p.waitForFunction(() => /^1 mov/.test(document.querySelector('#movSum').textContent));
+  }, oldData());
+
+  await test('Cambiar la categoría de varios y deshacer', async (p, ls) => {
+    await p.goto(URL_ + '#movs'); await p.selectOption('#fcat', 'peajes'); await p.click('#selBtn'); await p.click('#selAll'); await p.selectOption('#selCat', 'transporte');
+    const n = async () => (await ls('gastos.v1')).filter((i) => i.cat === 'transporte').length;
+    assert.strictEqual(await n(), 8); await p.click('#toast-undo'); assert.strictEqual(await n(), 0);
+  }, oldData());
+
+  await test('Al corregir una categoría ofrece cambiar los iguales', async (p, ls) => {
+    await p.goto(URL_ + '#movs'); await p.locator('.row', { hasText: 'Sushi mori' }).first().click();
+    await p.click('#f-morecats'); await p.locator('#f-cats label', { hasText: 'Ocio' }).click(); await p.click('#f-save');
+    assert.strictEqual(await p.textContent('#toast-undo'), 'Cambiar todos'); await p.click('#toast-undo');
+    assert.strictEqual((await ls('gastos.v1')).filter((i) => i.note === 'Sushi mori' && i.cat === 'ocio').length, 12);
+  }, oldData());
+
+  await test('Copia: ida y vuelta, y una copia antigua conserva los ingresos', async (p, ls) => {
+    await upload(p, [CSV]); await p.waitForSelector('#idlg[open]'); await p.click('#i-go');
+    const openText = async () => { await p.click('#d-adv summary'); await p.waitForFunction(() => document.querySelector('#d-text').value); };
+    await p.goto(URL_ + '#ajustes'); await openText();
+    const copy = await p.inputValue('#d-text'), before = [await ls('gastos.v1'), await ls('gastos.inc.v1')];
+    await p.click('#d-wipe'); await p.click('#d-wipe'); assert.deepStrictEqual(await ls('gastos.v1'), []);
+    await openText(); await p.fill('#d-text', copy); await p.click('#d-restore');
+    assert.deepStrictEqual([await ls('gastos.v1'), await ls('gastos.inc.v1')], before);
+    const old = JSON.parse(copy); delete old.incomes; old.version = 2;
+    await openText(); await p.fill('#d-text', JSON.stringify(old)); await p.click('#d-restore');
+    assert.strictEqual((await ls('gastos.inc.v1')).length, 1);
+  });
+
+  await test('Ocultar importes quita todas las cifras de la pantalla', async (p) => {
+    await p.click('#hideBtn');
+    for (const v of ['inicio', 'movs', 'analisis']) { await p.goto(URL_ + '#' + v); const h = await p.innerHTML('#v-' + v); assert.ok(!/\d+,\d\d|\d\s?€/.test(h), v + ': ' + (h.match(/.{30}(\d+,\d\d|\d\s?€)/) || [])[0]); }
+  }, oldData());
+
+  await test('El texto de un extracto no puede inyectar HTML', async (p) => {
+    await upload(p, ['Fecha;Concepto;Importe\n20/12/2026;"<img src=x onerror=window.pwn=1>";-9,99\n']);
+    await p.waitForSelector('#idlg[open]'); await p.click('#i-go');
+    for (const v of ['inicio', 'movs', 'analisis']) { await p.goto(URL_ + '#' + v); assert.ok(!(await p.evaluate(() => window.pwn))); }
+  });
+
+  await test('Nada se sale de la pantalla en 320, 360, 390 y 430 px', async (p) => {
+    for (const w of [320, 360, 390, 430]) for (const v of ['inicio', 'movs', 'analisis', 'ajustes']) {
+      await p.setViewportSize({ width: w, height: 800 }); await p.goto(URL_ + '#' + v);
+      const bad = await p.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#app *, .tabs *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1); }).slice(0, 3).map((e) => e.outerHTML.slice(0, 90)); });
+      assert.deepStrictEqual(bad, [], w + ' ' + v);
+    }
+  }, oldData());
+
+  await test('Funciona sin conexión', async (p, ls, ctx) => {
+    await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => caches.match('fonts/space-grotesk.woff2').then(Boolean));
+    await p.reload(); await ctx.setOffline(true); await p.goto(URL_ + '?add=1'); await p.waitForSelector('#dlg[open]');
+    assert.ok(await p.evaluate(() => document.fonts.load('16px "Space Grotesk"').then((f) => f.length > 0)));
+  });
+
+  await browser.close(); server.close(); console.log(done + ' pruebas correctas');
+})();

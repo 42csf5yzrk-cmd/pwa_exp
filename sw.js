@@ -2,9 +2,8 @@
 // La página se pide primero a la red (así las actualizaciones llegan solas)
 // y, si no hay conexión, se sirve la copia guardada. Sube la versión si
 // cambias los iconos o el manifiesto.
-const CACHE = 'gastos-v3';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+const CACHE = 'gastos-v4';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/space-grotesk.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -28,21 +27,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+          const home = new URL('./', self.registration.scope).pathname;
+          if (res.ok && [home, home + 'index.html'].includes(url.pathname)) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('index.html', copy)); }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('index.html')))
-    );
-    return;
-  }
-
-  // Fuentes de Google: se guardan la primera vez para tenerlas sin conexión.
-  if (FONT_HOSTS.includes(url.hostname)) {
-    e.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
-      }))
+        .catch(() => caches.match('index.html'))
     );
     return;
   }
@@ -50,7 +39,7 @@ self.addEventListener('fetch', (e) => {
   // Resto de archivos propios: caché primero.
   if (url.origin === location.origin) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      // El lector de Excel se guarda la primera vez que se usa, para poder importar sin conexión.
+      // Los lectores de Excel y PDF se guardan la primera vez que se usan, para poder importar sin conexión.
       if (res.ok && url.pathname.includes('/vendor/')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     })));
