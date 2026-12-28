@@ -76,6 +76,19 @@ if (require.main === module) (async () => {
     assert.ok(await p.isDisabled('#i-go'));
   });
 
+  await test('El texto girado del margen de un PDF no se come un movimiento', async (p) => {
+    const t = (x, y, s) => `BT /F1 9 Tf 1 0 0 1 ${x} ${y} Tm (${s}) Tj ET\n`;
+    const row = (y, d, s, a, b) => t(55, y, d) + t(130, y, d) + t(196, y, s) + t(435, y, a + ' \\200') + t(528, y, b + ' \\200');
+    const body = t(55, 780, 'Saldo Inicial a 01/06/2026') + t(55, 760, 'Cuenta PRUEBA - IBAN: ES00') + t(196, 740, 'Saldo inicial') + t(528, 740, '100,00 \\200') +
+      row(720, '11/06', 'Pago CAFE', '-12,95', '87,05') + row(707, '11/06', 'Pago CAFE', '-12,95', '74,10') + t(196, 690, 'Saldo final') + t(528, 690, '74,10 \\200') +
+      'BT /F1 6 Tf 0 1 -1 0 29 719 Tm (Texto legal del margen) Tj ET\n';
+    const objs = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${body.length}>>stream\n${body}endstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>'];
+    let pdf = '%PDF-1.4\n'; const at = objs.map((o, i) => { const n = pdf.length; pdf += `${i + 1} 0 obj${o}endobj\n`; return n; }), x = pdf.length;
+    pdf += `xref\n0 6\n0000000000 65535 f \n${at.map((n) => String(n).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+    await p.setInputFiles('#i-file', { name: 'e.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'latin1') });
+    await p.waitForSelector('#idlg[open]'); assert.match(await p.textContent('#i-go'), /2 gastos \(25,90\s€\)/); assert.match(await p.textContent('#i-sum'), /cuadran con los saldos/);
+  });
+
   await test('Un traspaso entre tus cuentas no es gasto ni ingreso', async (p, ls) => {
     await upload(p, ['Fecha;Concepto;Importe\n16/11/2026;Traspaso emitido;-600,00\n16/11/2026;Traspaso recibido;600,00\n17/11/2026;Pago LIBRERIA;-9,99\n']);
     await p.waitForSelector('#idlg[open]'); assert.match(await p.textContent('#i-list'), /Traspasos entre tus cuentas/);
