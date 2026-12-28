@@ -195,6 +195,7 @@ h2{margin:0 0 12px;font-family:var(--display);font-size:1.05rem;font-weight:600}
     <li><button type="button" id="s-imp"><span class="t"><b>Importar extractos</b><small>PDF de ING, Excel o CSV. Puedes elegir varios a la vez.</small></span><span class="go" aria-hidden="true">›</span></button></li>
     <li><button type="button" id="budgetBtn"><span class="t"><b>Presupuesto</b><small id="s-bud"></small></span><span class="go" aria-hidden="true">›</span></button></li>
     <li><button type="button" id="d-cats"><span class="t"><b>Categorías</b><small>Crear, renombrar, cambiar color u ocultar</small></span><span class="go" aria-hidden="true">›</span></button></li>
+    <li><button type="button" id="d-dups"><span class="t"><b id="d-dups-t"></b><small id="d-dups-s" aria-live="polite"></small></span><span class="go" aria-hidden="true">›</span></button></li>
     <li><button type="button" id="d-recat"><span class="t"><b>Recategorizar lo importado</b><small>Aplica de nuevo las categorías automáticas y respeta las que cambiaste a mano</small></span><span class="go" aria-hidden="true">›</span></button></li>
   </ul></div>
   <div class="card set"><h2>Aspecto</h2>
@@ -601,8 +602,18 @@ function getIncome(id){for(var i=0;i<incomes.length;i++){if(incomes[i].id===id)r
 function findRule(id){for(var i=0;i<cfg.rules.length;i++){if(cfg.rules[i].id===id)return cfg.rules[i];}return null;}
 
 /* ---------- Gastos fijos: añade los meses que falten hasta hoy ---------- */
+/* Movimiento importado que ya cubre el fijo f={date,amount,note}: mismo importe a 4 días o menos,
+   o mismo concepto en el mismo mes con día e importe parecidos (el alquiler sube, un recibo se retrasa). */
+function bankTwin(list,f,used){
+  var k=descKey(f.note||'');
+  return list.filter(function(i){
+    if(i.id.indexOf('imp-')!==0||used[i.id])return false;
+    var gap=Math.abs(new Date(i.date)-new Date(f.date))/864e5;
+    return (i.amount===f.amount&&gap<=4)||(k&&descKey(i.note||'')===k&&i.date.slice(0,7)===f.date.slice(0,7)&&gap<=6&&Math.abs(i.amount-f.amount)<=f.amount*0.35);
+  })[0]||null;
+}
 function genRecurring(){
-  var t=today(),have={},added=0;
+  var t=today(),have={},added=0,used={};
   items.concat(incomes).forEach(function(i){have[i.id]=1;});
   cfg.rules.forEach(function(r){
     var y=+r.start.slice(0,4),m=+r.start.slice(5,7)-1;
@@ -610,6 +621,8 @@ function genRecurring(){
       var key=monthKey(y,m),dim=new Date(y,m+1,0).getDate(),date=key+'-'+pad(Math.min(r.day,dim));
       if(date>t)break;
       var id='rec-'+r.id+'-'+key;
+      var twin=r.skip.indexOf(key)<0&&!have[id]?bankTwin(r.kind==='in'?incomes:items,{date:date,amount:r.amount,note:r.note},used):null;
+      if(twin){used[twin.id]=1;r.skip.push(key);added++;}          /* ya vino en un extracto: no se añade otra vez */
       if(r.skip.indexOf(key)<0&&!have[id]){if(r.kind==='in')incomes.push({id:id,date:date,amount:r.amount,note:r.note,rec:r.id});else items.push({id:id,date:date,amount:r.amount,cat:r.cat,note:r.note,rec:r.id});have[id]=1;added++;}
       m++;if(m>11){m=0;y++;}
     }
@@ -1390,7 +1403,7 @@ function renderSettings(){
   $('#s-bud').textContent=B.total||n?[B.total?eur0(B.total)+' al mes':'',n?n+(n===1?' categoría con límite':' categorías con límite'):''].filter(Boolean).join(' · '):'Pon un límite al mes o por categoría';
   $('#s-last').textContent=prefs.lastBackup?'Última copia: '+dayLabel(prefs.lastBackup,{day:'numeric',month:'long',year:'numeric'})+'.':'Aún no has guardado ninguna.';
   var th=document.querySelector('input[name="theme"][value="'+(prefs.theme||'oscuro')+'"]');if(th)th.checked=true;
-  $('#d-text').value='';$('#d-adv').open=false;resetWipe();renderRules();
+  $('#d-text').value='';$('#d-adv').open=false;resetWipe();resetDups();renderRules();
 }
 $('#d-adv').addEventListener('toggle',function(){if(this.open)$('#d-text').value=exportJSON();});
 
@@ -1417,6 +1430,38 @@ function saveBackup(){
   }catch(e){}
   try{download(blob,name);done();}catch(e){toast('No se pudo guardar el archivo. Usa la copia como texto, en Ajustes.');}
 }
+/* Lo que se guardó dos veces: fijos que también vinieron en un extracto, y traspasos importados como gasto o ingreso */
+function findDups(){
+  var out=[];
+  [items,incomes].forEach(function(list){
+    var used={};
+    list.forEach(function(i){
+      if(i.id.indexOf('imp-')===0){if(/^traspaso/.test(low(i.note||'')))out.push(i);return;}
+      if(i.id.indexOf('rec-')!==0)return;
+      var b=bankTwin(list,i,used);if(b){used[b.id]=1;out.push(i);}
+    });
+  });
+  return out;
+}
+var dupsArmed=null;
+function resetDups(){dupsArmed=null;$('#d-dups-t').textContent='Buscar repetidos';$('#d-dups-s').textContent='Fijos que ya venían en un extracto y traspasos entre tus cuentas';}
+$('#d-dups').addEventListener('click',function(){
+  if(!dupsArmed){
+    var f=findDups();if(!f.length){toast('No hay movimientos repetidos.');return;}
+    dupsArmed=f.map(function(i){return i.id;});
+    $('#d-dups-t').textContent='Pulsa otra vez para quitar '+f.length;
+    $('#d-dups-s').textContent=f.slice(0,6).map(function(i){return (i.note||'Sin descripción')+', '+dayLabel(i.date)+' ('+eur(i.amount)+')';}).join(' · ')+(f.length>6?' · y '+(f.length-6)+' más':'');
+    return;
+  }
+  var snap=snapshot(),ids=dupsArmed,gone=function(i){return ids.indexOf(i.id)<0;};
+  items.concat(incomes).forEach(function(i){
+    var r=i.rec&&!gone(i)?findRule(i.rec):null,k=i.date.slice(0,7);
+    if(r&&r.skip.indexOf(k)<0)r.skip.push(k);                     /* que el fijo no vuelva a añadir ese mes */
+  });
+  items=items.filter(gone);incomes=incomes.filter(gone);
+  save();render();resetDups();
+  toast(ids.length+(ids.length===1?' repetido quitado.':' repetidos quitados.'),function(){restoreSnap(snap);});
+});
 $('#d-recat').addEventListener('click',function(){
   var snap=snapshot(),n=0;
   items.forEach(function(i){
@@ -1720,8 +1765,8 @@ function buildCands(){
       var raw=cs(m.desc>-1?r[m.desc]:''),desc=cleanDesc(raw),bank=m.cat>-1?cs(r[m.cat])+' '+(subCol>-1?cs(r[subCol]):''):'';
       var c={kind:v>0?'out':'in',date:date,amount:Math.abs(v),note:desc,dup:false,manual:false};
       c.cat=c.kind==='out'?guessCat(desc,bank):'';
-      /* Mover dinero entre tus cuentas no es un ingreso */
-      c.own=c.kind==='in'&&/traspaso/.test(low(raw));
+      /* Mover dinero entre tus cuentas no es ni un ingreso ni un gasto */
+      c.own=/traspaso/.test(low(raw));
       var x=k(c);cnt[x]=(cnt[x]||0)+1;
       if(left[x]>0){left[x]--;c.dup=true;}
       mine.push(c);
@@ -1768,14 +1813,14 @@ function impRender(){
   $('#i-pos').checked=S.posExp;
   $('#i-pos-wrap').hidden=m.amt<0;
   imp.groups=impGroups();
-  var secs=[['Sin categoría clara',function(c){return !c.dup&&c.kind==='out'&&c.cat==='otros';}],['Gastos',function(c){return !c.dup&&c.kind==='out'&&c.cat!=='otros';}],['Ingresos',function(c){return !c.dup&&c.kind==='in';}],['Ya los tienes (posibles duplicados)',function(c){return c.dup;}]];
+  var secs=[['Sin categoría clara',function(c){return !c.dup&&!c.own&&c.kind==='out'&&c.cat==='otros';}],['Gastos',function(c){return !c.dup&&!c.own&&c.kind==='out'&&c.cat!=='otros';}],['Ingresos',function(c){return !c.dup&&!c.own&&c.kind==='in';}],['Traspasos entre tus cuentas (no cuentan)',function(c){return !c.dup&&c.own;}],['Ya los tienes (posibles duplicados)',function(c){return c.dup;}]];
   var opts=allCats(true).map(function(k){return '<option value="'+k.id+'">'+esc(k.n)+'</option>';}).join('');
   var h=secs.map(function(s){
     var rows=imp.groups.map(function(g,k){
       var x=g.c;if(!s[1](x))return '';
       var on=g.all.filter(function(c){return c.sel;}).length,d=esc(dayLabel(x.date,{day:'numeric',month:'short',year:'numeric'}));
       return '<div class="irow"><label class="icheck"><input type="checkbox" data-k="'+k+'"'+(on?' checked':'')+' aria-label="Importar '+esc(x.note||'sin descripción')+'"></label>'+
-        '<div class="imain"><span class="what">'+esc(x.note||'(sin descripción)')+'</span><span class="cat">'+(g.all.length>1?g.all.length+' movimientos':d)+(x.own?' · Traspaso entre tus cuentas':'')+'</span>'+
+        '<div class="imain"><span class="what">'+esc(x.note||'(sin descripción)')+'</span><span class="cat">'+(g.all.length>1?g.all.length+' movimientos':d)+'</span>'+
         (x.kind==='out'?'<select class="input isel" data-c="'+k+'" aria-label="Categoría de '+esc(x.note||'este gasto')+'">'+opts.replace('value="'+x.cat+'"','value="'+x.cat+'" selected')+'</select>':'')+'</div>'+
         '<span class="amt'+(x.kind==='in'?' pos':'')+'">'+(x.kind==='in'?'+':'')+eurReal(g.t)+'</span></div>';
     }).join('');
