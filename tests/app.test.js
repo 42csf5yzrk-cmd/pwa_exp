@@ -76,6 +76,36 @@ if (require.main === module) (async () => {
     assert.ok(await p.isDisabled('#i-go'));
   });
 
+  await test('Un traspaso entre tus cuentas no es gasto ni ingreso', async (p, ls) => {
+    await upload(p, ['Fecha;Concepto;Importe\n16/11/2026;Traspaso emitido;-600,00\n16/11/2026;Traspaso recibido;600,00\n17/11/2026;Pago LIBRERIA;-9,99\n']);
+    await p.waitForSelector('#idlg[open]'); assert.match(await p.textContent('#i-list'), /Traspasos entre tus cuentas/);
+    await p.click('#i-go');
+    assert.deepStrictEqual((await ls('gastos.v1')).map((i) => i.amount), [999]); assert.strictEqual(((await ls('gastos.inc.v1')) || []).length, 0);
+  });
+
+  await test('Marcar como fijo un gasto importado no repite los meses ya importados', async (p, ls) => {
+    await upload(p, ['Fecha;Concepto;Importe\n01/08/2026;Recibo CASERO;-500,00\n03/09/2026;Recibo CASERO;-520,00\n01/10/2026;Recibo CASERO;-520,00\n']);
+    await p.waitForSelector('#idlg[open]'); await p.click('#i-go');
+    await p.goto(URL_ + '#movs'); await p.fill('#q', 'casero'); await p.waitForFunction(() => /^3 mov/.test(document.querySelector('#movSum').textContent));
+    await p.locator('#list .row').last().click(); await p.click('.switch:has(#f-rec)'); await p.click('#f-save');
+    const dates = async () => (await ls('gastos.v1')).map((i) => i.date).sort();
+    const want = ['2026-08-01', '2026-09-03', '2026-10-01', '2026-11-01', '2026-12-01'];
+    assert.deepStrictEqual(await dates(), want); await p.reload(); assert.deepStrictEqual(await dates(), want);
+  });
+
+  await test('Buscar repetidos quita solo los que sobran, y se puede deshacer', async (p, ls) => {
+    const ids = async () => (await ls('gastos.v1')).map((i) => i.id).sort();
+    const all = await ids(); assert.strictEqual(all.length, 6);
+    await p.goto(URL_ + '#ajustes'); await p.click('#d-dups'); assert.match(await p.textContent('#d-dups'), /quitar 2/); assert.deepStrictEqual(await ids(), all);
+    await p.click('#d-dups'); const left = ['imp-a', 'imp-c', 'rec-r-2026-11', 'rec-r-2026-12']; assert.deepStrictEqual(await ids(), left);
+    await p.click('#toast-undo'); assert.deepStrictEqual(await ids(), all);
+    await p.click('#d-dups'); await p.click('#d-dups'); await p.reload(); assert.deepStrictEqual(await ids(), left);
+  }, {
+    items: [['imp-a', '2026-10-02', 50000, 'Casero'], ['rec-r-2026-10', '2026-10-01', 50000, 'Casero'], ['rec-r-2026-11', '2026-11-01', 50000, 'Casero'], ['rec-r-2026-12', '2026-12-01', 50000, 'Casero'], ['imp-b', '2026-10-16', 60000, 'Traspaso emitido'], ['imp-c', '2026-10-16', 60000, 'Taller']]
+      .map(([id, date, amount, note]) => ({ id, date, amount, note, cat: 'otros', ...(id.startsWith('rec') ? { rec: 'r' } : {}) })),
+    cfg: { rules: [{ id: 'r', amount: 50000, cat: 'otros', note: 'Casero', day: 1, start: '2026-10', skip: [] }] },
+  });
+
   await test('Dos archivos solapados a la vez cuentan una sola vez', async (p, ls) => {
     await upload(p, [CSV, CSV + '29/11/2026;"Pago PANADERIA";-3,00;1\n']);
     await p.waitForSelector('#idlg[open]'); await p.click('#i-go');
