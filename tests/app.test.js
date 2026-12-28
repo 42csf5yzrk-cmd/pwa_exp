@@ -112,6 +112,24 @@ if (require.main === module) (async () => {
     await p.fill('#q', ''); await p.selectOption('#fcat', 'gasolina'); await p.waitForFunction(() => /^1 mov/.test(document.querySelector('#movSum').textContent));
   }, oldData());
 
+  await test('Tras editar un gasto se vuelve al punto de partida', async (p) => {
+    await p.goto(URL_ + '#analisis'); await p.click('#v-analisis [data-shift="-1"]');
+    await p.click('#ana [data-kcat="restaurantes"]'); await p.locator('#k-body [data-merch]', { hasText: 'Sushi' }).click();
+    await p.waitForSelector('#backBtn:visible'); assert.match(await p.textContent('#backBtn'), /Volver a Análisis/);
+    await p.locator('#list .row').nth(3).click(); await p.fill('#f-amount', '77'); await p.click('#f-save');
+    await p.click('#backBtn'); await p.waitForSelector('#kdlg[open]');
+    assert.match(await p.textContent('#anaLabel'), /Noviembre/); assert.strictEqual(await p.textContent('#kdlg-title'), 'Restaurantes y bares');
+    // Editar desde la hoja de la categoría deja la hoja abierta y al día
+    await p.locator('#k-body .row').first().click(); await p.fill('#f-amount', '88'); await p.click('#f-save');
+    assert.ok(await p.isVisible('#kdlg')); assert.match(await p.locator('#k-body .row').first().textContent(), /88,00/);
+    // Volver con el formulario abierto cierra solo el formulario
+    await p.locator('#k-body .row').first().click(); await p.goBack(); await p.waitForFunction(() => !document.querySelector('#dlg').open);
+    assert.ok(await p.isVisible('#kdlg')); await p.click('#k-close');
+    await p.click('.tabs a[href="#movs"]'); assert.strictEqual(await p.inputValue('#q'), ''); assert.ok(!(await p.isVisible('#backBtn')));
+    await p.fill('#q', 'netflix'); await p.click('#qClear'); assert.strictEqual(await p.inputValue('#q'), ''); assert.ok(await p.isVisible('#movNav .month'));
+    await p.click('#list .row'); await p.click('#f-cancel'); assert.ok(!(await p.isVisible('#dlg')));
+  }, oldData());
+
   await test('Cambiar la categoría de varios y deshacer', async (p, ls) => {
     await p.goto(URL_ + '#movs'); await p.selectOption('#fcat', 'peajes'); await p.click('#selBtn'); await p.click('#selAll'); await p.selectOption('#selCat', 'transporte');
     const n = async () => (await ls('gastos.v1')).filter((i) => i.cat === 'transporte').length;
